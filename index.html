@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efeae1">
+<title>Sudoku</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23efeae1%22%2F%3E%3Cpath%20d%3D%22M7%207h18M7%2016h18M7%2025h18M7%207v18M16%207v18M25%207v18%22%20stroke%3D%22%231c1915%22%20stroke-width%3D%221.7%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2216%22%20width%3D%229%22%20height%3D%229%22%20fill%3D%22%231f6b54%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root {
+  --bg: #efeae1;
+  --bg-2: #f6f2ea;
+  --ink: #1c1915;
+  --muted: #6f675c;
+  --line: #1c1915;
+  --thin: #ddd4c6;
+  --pine: #1f6b54;
+  --pine-ink: #f4faf7;
+  --pine-soft: #e4f1eb;
+  --same: #d3ebe1;
+  --clay: #a33b24;
+  --on-clay: #fff8f5;
+  --paper: #fbf8f3;
+  --dock: #f6f2ea;
+  --shadow: 0 18px 50px rgba(48, 36, 18, 0.12);
+  --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  color-scheme: light;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+:root[data-theme="dark"] {
+  --bg: #121614;
+  --bg-2: #1a211d;
+  --ink: #f3eee4;
+  --muted: #b1aa9e;
+  --line: #ebe4d6;
+  --thin: #2c3532;
+  --pine: #8fd0ae;
+  --pine-ink: #10211a;
+  --pine-soft: #1c312c;
+  --same: #234239;
+  --clay: #ff9d8e;
+  --on-clay: #2a100c;
+  --paper: #1a211d;
+  --dock: #161c19;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button, [role="button"] { font-family: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+button { -webkit-appearance: none; appearance: none; }
+
+#app { height: 100%; }
+.shell {
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+
+@media (min-width: 760px) {
+  body { display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 82%, #000); }
+  #app { display: grid; place-items: center; width: 100%; }
+  .shell {
+    height: min(940px, 100dvh);
+    width: min(520px, 100%);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--thin);
+  }
+}
+
+.home, .generating, .play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home {
+  padding:
+    max(22px, env(safe-area-inset-top))
+    22px
+    max(18px, env(safe-area-inset-bottom));
+  overflow: auto;
+  gap: 18px;
+}
+
+.brand { display: flex; align-items: center; gap: 14px; }
+.mark {
+  width: 46px; height: 46px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+  padding: 5px; border: 1.5px solid var(--line); border-radius: 8px;
+}
+.mark i { background: transparent; border-radius: 1px; }
+.mark i.on { background: var(--pine); }
+.eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+h1 {
+  font-family: var(--serif);
+  font-size: 3rem;
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin: 2px 0 0;
+}
+.lede { margin: 8px 0 0; color: var(--muted); line-height: 1.45; max-width: 28ch; }
+
+.continue {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; min-height: 64px; padding: 12px 16px;
+  background: var(--pine); color: var(--pine-ink);
+  border: 0; border-radius: 14px; text-align: left;
+}
+.continue strong { display: block; font-size: 1.05rem; }
+.continue small { display: block; opacity: 0.85; margin-top: 2px; }
+.continue em { font-style: normal; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+
+.levels { border-top: 1px solid var(--thin); }
+.level {
+  width: 100%; min-height: 62px; padding: 10px 2px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: transparent; color: var(--ink);
+  border: 0; border-bottom: 1px solid var(--thin); text-align: left;
+}
+.level strong { display: block; font-size: 1.08rem; letter-spacing: -0.02em; }
+.level small { display: block; color: var(--muted); margin-top: 2px; font-size: 0.82rem; }
+.level em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.prefs { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip, .text-btn, .ghost {
+  min-height: 44px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--thin);
+  background: var(--bg-2); color: var(--ink); font-size: 0.92rem;
+}
+.chip[aria-pressed="true"] { border-color: var(--pine); color: var(--pine); }
+.help { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+.linkish {
+  background: none; border: 0; padding: 0; min-height: 44px;
+  color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+  font-size: 0.92rem; align-self: flex-start;
+}
+
+.generating {
+  align-items: center; justify-content: center; gap: 18px;
+  padding: 24px; text-align: center;
+}
+.gen-grid {
+  width: 84px; height: 84px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.gen-grid i {
+  background: var(--pine); border-radius: 3px; opacity: 0.25;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.gen-grid i:nth-child(2) { animation-delay: 0.1s; }
+.gen-grid i:nth-child(3) { animation-delay: 0.2s; }
+.gen-grid i:nth-child(4) { animation-delay: 0.3s; }
+.gen-grid i:nth-child(5) { animation-delay: 0.15s; }
+.gen-grid i:nth-child(6) { animation-delay: 0.35s; }
+.gen-grid i:nth-child(7) { animation-delay: 0.25s; }
+.gen-grid i:nth-child(8) { animation-delay: 0.4s; }
+.gen-grid i:nth-child(9) { animation-delay: 0.5s; }
+@keyframes pulse { 50% { opacity: 1; } }
+.generating h2 { font-family: var(--serif); font-weight: 600; font-size: 2rem; margin: 0; letter-spacing: -0.03em; }
+.generating p { margin: 0; color: var(--muted); }
+
+.play {
+  padding:
+    max(8px, env(safe-area-inset-top))
+    10px
+    max(8px, env(safe-area-inset-bottom));
+  gap: 6px;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.top-mid { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 10px; min-width: 0; }
+.lvl-name { font-family: var(--serif); font-size: 1.25rem; letter-spacing: -0.03em; }
+.clock { font-variant-numeric: tabular-nums; font-size: 1.15rem; letter-spacing: 0.04em; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid var(--thin); background: var(--bg-2); color: var(--ink);
+  display: grid; place-items: center; padding: 0; flex: none;
+}
+.icon-btn svg, .tool svg { width: 22px; height: 22px; display: block; }
+.meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 32px; color: var(--muted); font-size: 0.85rem; padding: 0 4px;
+}
+.meta b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.meta-btn {
+  border: 0; background: transparent; color: var(--muted); min-height: 32px;
+  padding: 0 2px; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px;
+}
+.meta-btn[aria-pressed="false"] { opacity: 0.7; }
+
+.board-wrap {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  position: relative;
+}
+.board {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  background: var(--paper);
+  border: 2.5px solid var(--line);
+  container-type: inline-size;
+  user-select: none;
+}
+.cell {
+  position: relative;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  min-width: 0;
+  min-height: 0;
+}
+.cell.b-r { box-shadow: inset -2.5px 0 0 var(--line); }
+.cell.b-b { box-shadow: inset 0 -2.5px 0 var(--line); }
+.cell.b-r.b-b { box-shadow: inset -2.5px -2.5px 0 var(--line); }
+.cell.thin-r { box-shadow: inset -1px 0 0 var(--thin); }
+.cell.thin-b { box-shadow: inset 0 -1px 0 var(--thin); }
+.cell.thin-r.thin-b { box-shadow: inset -1px -1px 0 var(--thin); }
+.cell.b-r.thin-b { box-shadow: inset -2.5px 0 0 var(--line), inset 0 -1px 0 var(--thin); }
+.cell.thin-r.b-b { box-shadow: inset -1px 0 0 var(--thin), inset 0 -2.5px 0 var(--line); }
+.val {
+  font-family: var(--serif);
+  font-weight: 650;
+  font-size: 5.5cqi;
+  line-height: 1;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.cell.entered .val { font-family: var(--sans); font-weight: 560; color: var(--pine); }
+.notes {
+  position: absolute; inset: 1px;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+}
+.cell.has-val .notes { display: none; }
+.notes i {
+  font-style: normal; font-size: 2.15cqi; display: grid; place-items: center;
+  color: var(--muted); line-height: 1;
+}
+.cell.related { background: var(--pine-soft); }
+.cell.same { background: var(--same); }
+.cell.selected { background: var(--pine); color: var(--pine-ink); }
+.cell.selected .val,
+.cell.selected.entered .val { color: var(--pine-ink); }
+.cell.selected .notes i { color: var(--pine-ink); }
+.cell.wrong .val { color: var(--clay); }
+.cell.selected.wrong { background: var(--clay); }
+.cell.selected.wrong .val,
+.cell.selected.wrong .notes i { color: var(--on-clay); }
+.cell.flash { animation: shake 0.28s linear; }
+@keyframes shake {
+  20% { transform: translateX(-2px); }
+  40% { transform: translateX(2px); }
+  60% { transform: translateX(-1px); }
+  80% { transform: translateX(1px); }
+}
+
+.is-paused .board { visibility: hidden; }
+.pause-card {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+.is-paused .pause-card { display: flex; }
+.pause-card h2 {
+  font-family: var(--serif); font-size: 2.4rem; margin: 0 0 8px; letter-spacing: -0.03em;
+}
+.pause-card p { margin: 0; color: var(--muted); }
+
+.dock { display: flex; flex-direction: column; gap: 8px; }
+.actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tool {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--thin);
+  background: var(--dock);
+  color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 0.72rem; padding: 4px 2px;
+}
+.tool[aria-pressed="true"] { background: var(--pine); color: var(--pine-ink); border-color: var(--pine); }
+.tool:disabled { opacity: 0.38; }
+.pad { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.key {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--thin);
+  background: var(--paper);
+  color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2px 0 3px;
+}
+.key b { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; line-height: 1; }
+.key small { font-size: 0.65rem; color: var(--muted); line-height: 1.1; }
+.key.active { border-color: var(--pine); color: var(--pine); }
+.key:disabled { opacity: 0.32; }
+.key:disabled small { visibility: hidden; }
+
+@media (max-width: 840px) {
+  .pad { grid-template-columns: repeat(3, 1fr); }
+  .key { min-height: 46px; }
+  .key b { font-size: 1.35rem; }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .shell { max-width: none; width: 100%; height: 100dvh; border-radius: 0; border: 0; }
+  .play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  .top { grid-column: 1 / -1; }
+  .meta { display: none; }
+  .board-wrap { grid-column: 1; grid-row: 2; }
+  .dock { grid-column: 2; grid-row: 2; justify-content: center; }
+  .pad { grid-template-columns: repeat(3, 1fr); }
+}
+
+.overlay {
+  position: absolute; inset: 0; z-index: 6;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  display: grid; place-items: center; padding: 20px;
+}
+.card {
+  width: min(100%, 380px);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--thin);
+  border-radius: 18px;
+  padding: 22px 20px 16px;
+  box-shadow: var(--shadow);
+}
+.card h2 { font-family: var(--serif); font-size: 2rem; margin: 4px 0 12px; letter-spacing: -0.03em; }
+.card p { margin: 0 0 14px; color: var(--muted); line-height: 1.45; }
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.stats-row div { background: var(--bg); border-radius: 12px; padding: 10px 8px; text-align: center; }
+.stats-row dt { color: var(--muted); font-size: 0.75rem; }
+.stats-row dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 650; }
+.record { color: var(--pine) !important; font-weight: 650; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.primary, .secondary {
+  min-height: 48px; border-radius: 12px; font-size: 1rem; width: 100%;
+}
+.primary { background: var(--pine); color: var(--pine-ink); border: 0; }
+.secondary { background: transparent; color: var(--ink); border: 1px solid var(--thin); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="engine-js">
+/* Sudoku engine: logical solver, graded generator, and game state.
+   Classic script. Works on the page and inside a Web Worker. */
+(function (root) {
+  "use strict";
+
+  var ALL = 0x3fe; // bits 1..9
+  var PEER_N = 20;
+
+  var ROWS = new Array(9);
+  var COLS = new Array(9);
+  var BOXES = new Array(9);
+  var UNITS = new Array(27);
+  var PEERS = new Uint8Array(81 * PEER_N);
+  var SEES = new Uint8Array(81 * 81);
+
+  function boxIndex(i) {
+    return (((i / 9) | 0) / 3 | 0) * 3 + (((i % 9) / 3) | 0);
+  }
+
+  (function buildTables() {
+    var u, r, c, b, i, br, bc, rr, cc, list, seen, k, p, n;
+    for (r = 0; r < 9; r++) {
+      list = new Array(9);
+      for (c = 0; c < 9; c++) list[c] = r * 9 + c;
+      ROWS[r] = list;
+      UNITS[r] = list;
+    }
+    for (c = 0; c < 9; c++) {
+      list = new Array(9);
+      for (r = 0; r < 9; r++) list[r] = r * 9 + c;
+      COLS[c] = list;
+      UNITS[9 + c] = list;
+    }
+    for (b = 0; b < 9; b++) {
+      list = new Array(9);
+      br = ((b / 3) | 0) * 3;
+      bc = (b % 3) * 3;
+      k = 0;
+      for (rr = 0; rr < 3; rr++) {
+        for (cc = 0; cc < 3; cc++) list[k++] = (br + rr) * 9 + (bc + cc);
+      }
+      BOXES[b] = list;
+      UNITS[18 + b] = list;
+    }
+    for (i = 0; i < 81; i++) {
+      seen = new Uint8Array(81);
+      for (u = 0; u < 27; u++) {
+        list = UNITS[u];
+        n = 0;
+        for (k = 0; k < 9; k++) if (list[k] === i) { n = 1; break; }
+        if (!n) continue;
+        for (k = 0; k < 9; k++) if (list[k] !== i) seen[list[k]] = 1;
+      }
+      p = 0;
+      for (k = 0; k < 81; k++) {
+        if (seen[k]) {
+          PEERS[i * PEER_N + p] = k;
+          SEES[i * 81 + k] = 1;
+          p++;
+        }
+      }
+      if (p !== PEER_N) throw new Error("peer count " + p);
+    }
+  })();
+
+  function bitCount(m) {
+    var n = 0;
+    while (m) {
+      m &= m - 1;
+      n++;
+    }
+    return n;
+  }
+
+  function lowBit(m) {
+    var i = 0;
+    while (m) {
+      if (m & 1) return i;
+      m >>>= 1;
+      i++;
+    }
+    return -1;
+  }
+
+  function peers(i) {
+    return i * PEER_N;
+  }
+
+  function sees(a, b) {
+    return SEES[a * 81 + b];
+  }
+
+  function initState(puzzle) {
+    var val = new Uint8Array(81);
+    var cand = new Uint16Array(81);
+    var i, p, d, base, k;
+    for (i = 0; i < 81; i++) {
+      d = puzzle[i] | 0;
+      if (d < 0 || d > 9) return null;
+      val[i] = d;
+    }
+    for (i = 0; i < 81; i++) {
+      if (!val[i]) continue;
+      base = peers(i);
+      d = val[i];
+      for (k = 0; k < PEER_N; k++) {
+        p = PEERS[base + k];
+        if (val[p] === d) return null;
+      }
+    }
+    for (i = 0; i < 81; i++) cand[i] = val[i] ? 0 : ALL;
+    for (i = 0; i < 81; i++) {
+      if (!val[i]) continue;
+      d = 1 << val[i];
+      base = peers(i);
+      for (k = 0; k < PEER_N; k++) {
+        p = PEERS[base + k];
+        cand[p] &= ~d;
+      }
+    }
+    for (i = 0; i < 81; i++) {
+      if (!val[i] && cand[i] === 0) return null;
+    }
+    return { val: val, cand: cand };
+  }
+
+  function place(state, i, d) {
+    var bit = 1 << d;
+    var base = peers(i);
+    var k, p;
+    if (state.val[i]) return false;
+    if (!(state.cand[i] & bit)) return false;
+    state.val[i] = d;
+    state.cand[i] = 0;
+    for (k = 0; k < PEER_N; k++) {
+      p = PEERS[base + k];
+      if (state.val[p] === d) return false;
+      if (state.cand[p] & bit) {
+        state.cand[p] &= ~bit;
+        if (!state.val[p] && state.cand[p] === 0) return false;
+      }
+    }
+    return true;
+  }
+
+  function isFull(state) {
+    var i;
+    for (i = 0; i < 81; i++) if (!state.val[i]) return false;
+    return true;
+  }
+
+  function nakedSingles(state, tr) {
+    var i, c, progress = false;
+    for (i = 0; i < 81; i++) {
+      if (state.val[i]) continue;
+      c = bitCount(state.cand[i]);
+      if (c === 0) return { dead: true, progress: progress };
+      if (c === 1) {
+        if (!place(state, i, lowBit(state.cand[i]))) return { dead: true, progress: true };
+        tr.hit(0);
+        progress = true;
+      }
+    }
+    return { progress: progress };
+  }
+
+  function hiddenSingles(state, tr) {
+    var u, d, k, i, bit, found, count, progress = false;
+    for (u = 0; u < 27; u++) {
+      var unit = UNITS[u];
+      for (d = 1; d <= 9; d++) {
+        bit = 1 << d;
+        found = -1;
+        count = 0;
+        for (k = 0; k < 9; k++) {
+          i = unit[k];
+          if (state.val[i] === d) { count = -1; break; }
+          if (state.cand[i] & bit) {
+            count++;
+            found = i;
+          }
+        }
+        if (count === 1) {
+          if (!place(state, found, d)) return { dead: true, progress: true };
+          tr.hit(1);
+          progress = true;
+        }
+      }
+    }
+    return { progress: progress };
+  }
+
+  function lockedCandidates(state, tr) {
+    var progress = false;
+    var b, d, bit, k, i, count, rowMask, colMask, r, c, boxMask;
+    function hit(cell) {
+      if (state.cand[cell] & bit) {
+        state.cand[cell] &= ~bit;
+        if (!state.val[cell] && state.cand[cell] === 0) return false;
+        progress = true;
+        tr.hit(2);
+      }
+      return true;
+    }
+    for (b = 0; b < 9; b++) {
+      var box = BOXES[b];
+      for (d = 1; d <= 9; d++) {
+        bit = 1 << d;
+        rowMask = 0;
+        colMask = 0;
+        count = 0;
+        for (k = 0; k < 9; k++) {
+          i = box[k];
+          if (state.cand[i] & bit) {
+            count++;
+            rowMask |= 1 << ((i / 9) | 0);
+            colMask |= 1 << (i % 9);
+          }
+        }
+        if (count < 2) continue;
+        if (bitCount(rowMask) === 1) {
+          r = lowBit(rowMask);
+          for (c = 0; c < 9; c++) {
+            i = r * 9 + c;
+            if (boxIndex(i) === b) continue;
+            if (!hit(i)) return { dead: true, progress: true };
+          }
+        }
+        if (bitCount(colMask) === 1) {
+          c = lowBit(colMask);
+          for (r = 0; r < 9; r++) {
+            i = r * 9 + c;
+            if (boxIndex(i) === b) continue;
+            if (!hit(i)) return { dead: true, progress: true };
+          }
+        }
+      }
+    }
+    for (r = 0; r < 9; r++) {
+      for (d = 1; d <= 9; d++) {
+        bit = 1 << d;
+        boxMask = 0;
+        count = 0;
+        for (c = 0; c < 9; c++) {
+          i = r * 9 + c;
+          if (state.cand[i] & bit) {
+            count++;
+            boxMask |= 1 << boxIndex(i);
+          }
+        }
+        if (count < 2 || bitCount(boxMask) !== 1) continue;
+        b = lowBit(boxMask);
+        box = BOXES[b];
+        for (k = 0; k < 9; k++) {
+          i = box[k];
+          if (((i / 9) | 0) === r) continue;
+          if (!hit(i)) return { dead: true, progress: true };
+        }
+      }
+    }
+    for (c = 0; c < 9; c++) {
+      for (d = 1; d <= 9; d++) {
+        bit = 1 << d;
+        boxMask = 0;
+        count = 0;
+        for (r = 0; r < 9; r++) {
+          i = r * 9 + c;
+          if (state.cand[i] & bit) {
+            count++;
+            boxMask |= 1 << boxIndex(i);
+          }
+        }
+        if (count < 2 || bitCount(boxMask) !== 1) continue;
+        b = lowBit(boxMask);
+        box = BOXES[b];
+        for (k = 0; k < 9; k++) {
+          i = box[k];
+          if (i % 9 === c) continue;
+          if (!hit(i)) return { dead: true, progress: true };
+        }
+      }
+    }
+    return { progress: progress };
+  }
+
+  function forEachCombo(n, k, fn) {
+    if (k > n || k <= 0) return;
+    var idx = new Array(k);
+    function rec(start, depth) {
+      var i;
+      if (depth === k) {
+        fn(idx);
+        return;
+      }
+      for (i = start; i <= n - (k - depth); i++) {
+        idx[depth] = i;
+        rec(i + 1, depth + 1);
+      }
+    }
+    rec(0, 0);
+  }
+
+  function nakedSubset(state, size, tech, tr) {
+    var progress = false;
+    var u, cells, n, i, k, union, t, before, after, skip;
+    for (u = 0; u < 27; u++) {
+      var unit = UNITS[u];
+      cells = [];
+      for (k = 0; k < 9; k++) {
+        i = unit[k];
+        n = bitCount(state.cand[i]);
+        if (n >= 2 && n <= size) cells.push(i);
+      }
+      if (cells.length < size) continue;
+      forEachCombo(cells.length, size, function (idx) {
+        var a;
+        if (state._dead) return;
+        union = 0;
+        for (a = 0; a < size; a++) union |= state.cand[cells[idx[a]]];
+        if (bitCount(union) !== size) return;
+        for (k = 0; k < 9; k++) {
+          i = unit[k];
+          skip = false;
+          for (a = 0; a < size; a++) if (cells[idx[a]] === i) { skip = true; break; }
+          if (skip) continue;
+          before = state.cand[i];
+          if (!(before & union)) continue;
+          after = before & ~union;
+          if (after !== before) {
+            state.cand[i] = after;
+            if (!state.val[i] && after === 0) {
+              progress = true;
+              tr.hit(tech);
+              state._dead = true;
+              return;
+            }
+            progress = true;
+            tr.hit(tech);
+          }
+        }
+      });
+      if (state._dead) return { dead: true, progress: true };
+    }
+    return { progress: progress };
+  }
+
+  function hiddenSubset(state, size, tech, tr) {
+    var progress = false;
+    var u, k, i, d, open, cells, mask, before, after;
+    for (u = 0; u < 27; u++) {
+      var unit = UNITS[u];
+      open = [];
+      for (d = 1; d <= 9; d++) {
+        for (k = 0; k < 9; k++) {
+          if (state.cand[unit[k]] & (1 << d)) { open.push(d); break; }
+        }
+      }
+      if (open.length < size) continue;
+      forEachCombo(open.length, size, function (idx) {
+        var a, count;
+        if (state._dead) return;
+        mask = 0;
+        for (a = 0; a < size; a++) mask |= 1 << open[idx[a]];
+        cells = [];
+        for (k = 0; k < 9; k++) {
+          i = unit[k];
+          if (state.cand[i] & mask) cells.push(i);
+        }
+        if (cells.length !== size) return;
+        for (a = 0; a < cells.length; a++) {
+          i = cells[a];
+          before = state.cand[i];
+          after = before & mask;
+          if (after !== before) {
+            if (after === 0) {
+              state._dead = true;
+              progress = true;
+              tr.hit(tech);
+              return;
+            }
+            state.cand[i] = after;
+            progress = true;
+            tr.hit(tech);
+          }
+        }
+      });
+      if (state._dead) return { dead: true, progress: true };
+    }
+    return { progress: progress };
+  }
+
+  function fish(state, size, tech, tr) {
+    var progress = false;
+    var d, bit, r, c, i, rows, cols, line, setMask, baseMask, rr, cc;
+    for (d = 1; d <= 9; d++) {
+      bit = 1 << d;
+      rows = [];
+      for (r = 0; r < 9; r++) {
+        line = [];
+        for (c = 0; c < 9; c++) if (state.cand[r * 9 + c] & bit) line.push(c);
+        if (line.length >= 2 && line.length <= size) rows.push({ i: r, pos: line });
+      }
+      if (rows.length >= size) {
+        forEachCombo(rows.length, size, function (idx) {
+          var a, colMask = 0, pc;
+          if (state._dead) return;
+          for (a = 0; a < size; a++) {
+            var poss = rows[idx[a]].pos;
+            for (pc = 0; pc < poss.length; pc++) colMask |= 1 << poss[pc];
+          }
+          if (bitCount(colMask) !== size) return;
+          baseMask = 0;
+          for (a = 0; a < size; a++) baseMask |= 1 << rows[idx[a]].i;
+          for (c = 0; c < 9; c++) {
+            if (!(colMask & (1 << c))) continue;
+            for (rr = 0; rr < 9; rr++) {
+              if (baseMask & (1 << rr)) continue;
+              i = rr * 9 + c;
+              if (state.cand[i] & bit) {
+                state.cand[i] &= ~bit;
+                if (!state.val[i] && state.cand[i] === 0) state._dead = true;
+                progress = true;
+                tr.hit(tech);
+              }
+            }
+          }
+        });
+        if (state._dead) return { dead: true, progress: true };
+      }
+      cols = [];
+      for (c = 0; c < 9; c++) {
+        line = [];
+        for (r = 0; r < 9; r++) if (state.cand[r * 9 + c] & bit) line.push(r);
+        if (line.length >= 2 && line.length <= size) cols.push({ i: c, pos: line });
+      }
+      if (cols.length >= size) {
+        forEachCombo(cols.length, size, function (idx) {
+          var a, rowMask = 0, pc;
+          if (state._dead) return;
+          for (a = 0; a < size; a++) {
+            var poss = cols[idx[a]].pos;
+            for (pc = 0; pc < poss.length; pc++) rowMask |= 1 << poss[pc];
+          }
+          if (bitCount(rowMask) !== size) return;
+          baseMask = 0;
+          for (a = 0; a < size; a++) baseMask |= 1 << cols[idx[a]].i;
+          for (r = 0; r < 9; r++) {
+            if (!(rowMask & (1 << r))) continue;
+            for (cc = 0; cc < 9; cc++) {
+              if (baseMask & (1 << cc)) continue;
+              i = r * 9 + cc;
+              if (state.cand[i] & bit) {
+                state.cand[i] &= ~bit;
+                if (!state.val[i] && state.cand[i] === 0) state._dead = true;
+                progress = true;
+                tr.hit(tech);
+              }
+            }
+          }
+        });
+        if (state._dead) return { dead: true, progress: true };
+      }
+    }
+    return { progress: progress };
+  }
+
+  function xyWing(state, tr) {
+    var bi = [];
+    var i, a, b, pivot, wa, wb, inter, z, sa, sb, progress = false;
+    for (i = 0; i < 81; i++) if (bitCount(state.cand[i]) === 2) bi.push(i);
+    if (bi.length < 3) return { progress: false };
+    for (a = 0; a < bi.length; a++) {
+      pivot = bi[a];
+      var wings = [];
+      for (b = 0; b < bi.length; b++) {
+        if (a === b) continue;
+        i = bi[b];
+        if (!sees(pivot, i)) continue;
+        if (bitCount(state.cand[i] & state.cand[pivot]) !== 1) continue;
+        wings.push(i);
+      }
+      for (var x = 0; x < wings.length; x++) {
+        for (var y = x + 1; y < wings.length; y++) {
+          wa = wings[x];
+          wb = wings[y];
+          inter = state.cand[wa] & state.cand[wb];
+          if (bitCount(inter) !== 1) continue;
+          z = lowBit(inter);
+          if (state.cand[pivot] & (1 << z)) continue;
+          sa = state.cand[wa] & state.cand[pivot];
+          sb = state.cand[wb] & state.cand[pivot];
+          if (bitCount(sa) !== 1 || bitCount(sb) !== 1 || sa === sb) continue;
+          var zbit = 1 << z;
+          for (i = 0; i < 81; i++) {
+            if (i === wa || i === wb || i === pivot) continue;
+            if ((state.cand[i] & zbit) && sees(wa, i) && sees(wb, i)) {
+              state.cand[i] &= ~zbit;
+              if (!state.val[i] && state.cand[i] === 0) return { dead: true, progress: true };
+              progress = true;
+              tr.hit(9);
+            }
+          }
+        }
+      }
+    }
+    return { progress: progress };
+  }
+
+  function xyChain(state, tr) {
+    var bi = [];
+    var i, s, target, ds, other, progress = false;
+    var visits = 0;
+    var MAX_VISITS = 6000;
+    var MAX_DEPTH = 8;
+    for (i = 0; i < 81; i++) if (bitCount(state.cand[i]) === 2) bi.push(i);
+    if (bi.length < 4) return { progress: false };
+
+    function otherDigit(mask, d) {
+      return lowBit(mask & ~(1 << d));
+    }
+
+    function eliminate(start, end, digit) {
+      var bit = 1 << digit;
+      var any = false;
+      var c;
+      for (c = 0; c < 81; c++) {
+        if (c === start || c === end) continue;
+        if ((state.cand[c] & bit) && sees(start, c) && sees(end, c)) {
+          state.cand[c] &= ~bit;
+          if (!state.val[c] && state.cand[c] === 0) state._dead = true;
+          any = true;
+        }
+      }
+      return any;
+    }
+
+    for (s = 0; s < bi.length && !progress && !state._dead && visits < MAX_VISITS; s++) {
+      var start = bi[s];
+      var mask = state.cand[start];
+      ds = [lowBit(mask), lowBit(mask & ~(1 << lowBit(mask)))];
+      for (var t = 0; t < 2 && !progress && !state._dead; t++) {
+        target = ds[t];
+        other = ds[1 - t];
+        var stack = new Uint8Array(81);
+        stack[start] = 1;
+        (function dfs(cell, forced, depth) {
+          var n, nxt, cm, nxtOther;
+          if (progress || state._dead || visits > MAX_VISITS) return;
+          visits++;
+          for (n = 0; n < bi.length; n++) {
+            if (progress || state._dead || visits > MAX_VISITS) return;
+            nxt = bi[n];
+            if (stack[nxt]) continue;
+            if (!sees(cell, nxt)) continue;
+            cm = state.cand[nxt];
+            if (bitCount(cm) !== 2) continue;
+            if (!(cm & (1 << forced))) continue;
+            nxtOther = otherDigit(cm, forced);
+            if (nxtOther === target && depth >= 3) {
+              if (eliminate(start, nxt, target)) {
+                progress = true;
+                tr.hit(10);
+                if (state._dead) return;
+                return;
+              }
+            }
+            if (depth + 1 > MAX_DEPTH) continue;
+            stack[nxt] = 1;
+            dfs(nxt, nxtOther, depth + 1);
+            stack[nxt] = 0;
+            if (progress || state._dead) return;
+          }
+        })(start, other, 1);
+      }
+    }
+    if (state._dead) return { dead: true, progress: true };
+    return { progress: progress };
+  }
+
+  var STEPS = [
+    function (s, tr) { return nakedSingles(s, tr); },
+    function (s, tr) { return hiddenSingles(s, tr); },
+    function (s, tr) { return lockedCandidates(s, tr); },
+    function (s, tr) { return nakedSubset(s, 2, 3, tr); },
+    function (s, tr) { return hiddenSubset(s, 2, 4, tr); },
+    function (s, tr) { return nakedSubset(s, 3, 5, tr); },
+    function (s, tr) { return hiddenSubset(s, 3, 6, tr); },
+    function (s, tr) { return fish(s, 2, 7, tr); },
+    function (s, tr) { return fish(s, 3, 8, tr); },
+    function (s, tr) { return xyWing(s, tr); },
+    function (s, tr) { return xyChain(s, tr); }
+  ];
+
+  function makeTracker() {
+    return {
+      max: -1,
+      hit: function (t) { if (t > this.max) this.max = t; }
+    };
+  }
+
+  function solveLogical(puzzle, maxTech) {
+    if (maxTech == null) maxTech = 10;
+    var state = initState(puzzle);
+    if (!state) return { solved: false, dead: true, maxTech: -1, solution: null };
+    var tr = makeTracker();
+    var guard, ti, res, progressed;
+    for (guard = 0; guard < 500; guard++) {
+      if (isFull(state)) {
+        return { solved: true, dead: false, maxTech: tr.max, solution: Array.from(state.val) };
+      }
+      progressed = false;
+      for (ti = 0; ti < STEPS.length && ti <= maxTech; ti++) {
+        state._dead = false;
+        res = STEPS[ti](state, tr);
+        if (res.dead || state._dead) {
+          return { solved: false, dead: true, maxTech: tr.max, solution: null };
+        }
+        if (res.progress) { progressed = true; break; }
+      }
+      if (!progressed) break;
+    }
+    if (isFull(state)) {
+      return { solved: true, dead: false, maxTech: tr.max < 0 ? 0 : tr.max, solution: Array.from(state.val) };
+    }
+    return { solved: false, dead: false, stuck: true, maxTech: tr.max, solution: null };
+  }
+
+  var BAND_MAX = { facil: 1, medio: 4, dificil: 7, expert: 9, mestre: 10 };
+  var BAND_MIN = { facil: 0, medio: 2, dificil: 5, expert: 8, mestre: 10 };
+
+  function bandOf(tech) {
+    if (tech <= 1) return "facil";
+    if (tech <= 4) return "medio";
+    if (tech <= 7) return "dificil";
+    if (tech <= 9) return "expert";
+    return "mestre";
+  }
+
+  function countSolutions(puzzle, limit) {
+    var val = new Uint8Array(81);
+    var i, nodes = 0, count = 0;
+    var BUDGET = 80000;
+    for (i = 0; i < 81; i++) val[i] = puzzle[i] | 0;
+    function search() {
+      if (count >= limit) return;
+      if (++nodes > BUDGET) { count = 99; return; }
+      var best = -1, bestMask = 0, bestCount = 10;
+      var m, c, k, p, base, d;
+      for (i = 0; i < 81; i++) {
+        if (val[i]) continue;
+        m = ALL;
+        base = peers(i);
+        for (k = 0; k < PEER_N; k++) {
+          p = PEERS[base + k];
+          if (val[p]) m &= ~(1 << val[p]);
+        }
+        c = bitCount(m);
+        if (c === 0) return;
+        if (c < bestCount) {
+          bestCount = c;
+          best = i;
+          bestMask = m;
+          if (c === 1) break;
+        }
+      }
+      if (best === -1) { count++; return; }
+      for (d = 1; d <= 9; d++) {
+        if (bestMask & (1 << d)) {
+          val[best] = d;
+          search();
+          val[best] = 0;
+          if (count >= limit) return;
+        }
+      }
+    }
+    search();
+    return count;
+  }
+
+  function shuffle(arr) {
+    var i, j, t;
+    for (i = arr.length - 1; i > 0; i--) {
+      j = (Math.random() * (i + 1)) | 0;
+      t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
+    }
+    return arr;
+  }
+
+  function range81() {
+    var a = new Array(81);
+    var i;
+    for (i = 0; i < 81; i++) a[i] = i;
+    return a;
+  }
+
+  function fillGrid() {
+    var val = new Uint8Array(81);
+    var digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    function search() {
+      var best = -1, bestMask = 0, bestCount = 10;
+      var i, m, c, k, p, base, d, order, n;
+      for (i = 0; i < 81; i++) {
+        if (val[i]) continue;
+        m = ALL;
+        base = peers(i);
+        for (k = 0; k < PEER_N; k++) {
+          p = PEERS[base + k];
+          if (val[p]) m &= ~(1 << val[p]);
+        }
+        c = bitCount(m);
+        if (c === 0) return false;
+        if (c < bestCount) {
+          bestCount = c;
+          best = i;
+          bestMask = m;
+          if (c === 1) break;
+        }
+      }
+      if (best === -1) return true;
+      order = [];
+      for (d = 1; d <= 9; d++) if (bestMask & (1 << d)) order.push(d);
+      shuffle(order);
+      for (n = 0; n < order.length; n++) {
+        val[best] = order[n];
+        if (search()) return true;
+        val[best] = 0;
+      }
+      return false;
+    }
+    if (!search()) return null;
+    return Array.from(val);
+  }
+
+  function clueCount(puzzle) {
+    var n = 0, i;
+    for (i = 0; i < 81; i++) if (puzzle[i]) n++;
+    return n;
+  }
+
+  function sameGivens(puzzle, solution) {
+    var i;
+    for (i = 0; i < 81; i++) if (puzzle[i] && puzzle[i] !== solution[i]) return false;
+    return true;
+  }
+
+  function rate(puzzle) {
+    var full = solveLogical(puzzle, 10);
+    if (full.dead) return { band: null, maxTech: -1, solved: false, dead: true, solution: null };
+    if (full.solved) {
+      var tech = full.maxTech < 0 ? 0 : full.maxTech;
+      return { band: bandOf(tech), maxTech: tech, solved: true, dead: false, solution: full.solution };
+    }
+    var n = countSolutions(puzzle, 2);
+    if (n === 1) {
+      var one = null;
+      // recover the unique solution with a single search
+      var val = new Uint8Array(81);
+      var i;
+      for (i = 0; i < 81; i++) val[i] = puzzle[i] | 0;
+      function search() {
+        if (one) return;
+        var best = -1, bestMask = 0, bestCount = 10;
+        var m, c, k, p, base, d;
+        for (i = 0; i < 81; i++) {
+          if (val[i]) continue;
+          m = ALL;
+          base = peers(i);
+          for (k = 0; k < PEER_N; k++) {
+            p = PEERS[base + k];
+            if (val[p]) m &= ~(1 << val[p]);
+          }
+          c = bitCount(m);
+          if (c === 0) return;
+          if (c < bestCount) {
+            bestCount = c;
+            best = i;
+            bestMask = m;
+            if (c === 1) break;
+          }
+        }
+        if (best === -1) { one = Array.from(val); return; }
+        for (d = 1; d <= 9; d++) {
+          if (bestMask & (1 << d)) {
+            val[best] = d;
+            search();
+            val[best] = 0;
+            if (one) return;
+          }
+        }
+      }
+      search();
+      return { band: "mestre", maxTech: 11, solved: false, beyond: true, dead: false, solution: one };
+    }
+    return { band: null, maxTech: full.maxTech, solved: false, dead: false, solution: null, multi: n !== 1 };
+  }
+
+  function generate(level, deadline) {
+    var maxT = BAND_MAX[level];
+    var minT = BAND_MIN[level];
+    var attempts = 0;
+    while (Date.now() < deadline) {
+      attempts++;
+      var solution = fillGrid();
+      if (!solution) continue;
+      var puzzle = solution.slice();
+      var order = shuffle(range81());
+      var hitBand = false;
+      var pos, saved, k, r, tech;
+      for (k = 0; k < order.length; k++) {
+        if (Date.now() > deadline) break;
+        pos = order[k];
+        if (!puzzle[pos]) continue;
+        saved = puzzle[pos];
+        puzzle[pos] = 0;
+        if (level === "mestre") {
+          var full = solveLogical(puzzle, 10);
+          if (full.dead) { puzzle[pos] = saved; continue; }
+          if (full.solved) {
+            tech = full.maxTech < 0 ? 0 : full.maxTech;
+            if (tech >= minT) hitBand = true;
+            else if (tech < minT) { /* keep digging */ }
+            continue;
+          }
+          var nsol = countSolutions(puzzle, 2);
+          if (nsol === 1) { hitBand = true; continue; }
+          puzzle[pos] = saved;
+          continue;
+        }
+        r = solveLogical(puzzle, maxT);
+        if (!r.solved || r.dead) {
+          puzzle[pos] = saved;
+          continue;
+        }
+        tech = r.maxTech < 0 ? 0 : r.maxTech;
+        if (tech >= minT) hitBand = true;
+      }
+      if (!hitBand) continue;
+      if (!sameGivens(puzzle, solution)) continue;
+      var rating = rate(puzzle);
+      if (rating.band !== level || !rating.solution) continue;
+      for (k = 0; k < 81; k++) {
+        if (rating.solution[k] !== solution[k]) { rating = null; break; }
+      }
+      if (!rating) continue;
+      // Prove the band: easier techniques must fail (except facil).
+      if (minT > 0) {
+        var below = solveLogical(puzzle, minT - 1);
+        if (below.solved) continue;
+      }
+      if (level !== "mestre") {
+        var capped = solveLogical(puzzle, maxT);
+        if (!capped.solved) continue;
+        if (bandOf(capped.maxTech < 0 ? 0 : capped.maxTech) !== level) continue;
+      } else {
+        var expert = solveLogical(puzzle, 9);
+        if (expert.solved) continue;
+      }
+      return {
+        puzzle: puzzle.slice(),
+        solution: solution.slice(),
+        level: level,
+        maxTech: rating.maxTech,
+        clues: clueCount(puzzle),
+        attempts: attempts
+      };
+    }
+    return null;
+  }
+
+  function emptyGame(puzzle, solution, level) {
+    var values = puzzle.slice();
+    var givens = new Array(81);
+    var notes = new Array(81);
+    var i;
+    for (i = 0; i < 81; i++) {
+      givens[i] = !!puzzle[i];
+      notes[i] = 0;
+      values[i] = puzzle[i] | 0;
+    }
+    return {
+      puzzle: puzzle.slice(),
+      solution: solution.slice(),
+      level: level,
+      values: values,
+      notes: notes,
+      givens: givens,
+      errors: 0,
+      hints: 0,
+      showErrors: true,
+      pencil: false,
+      selected: -1,
+      undo: [],
+      won: false
+    };
+  }
+
+  function snapshot(g) {
+    return {
+      values: g.values.slice(),
+      notes: g.notes.slice(),
+      errors: g.errors,
+      hints: g.hints,
+      selected: g.selected
+    };
+  }
+
+  function pushUndo(g) {
+    g.undo.push(snapshot(g));
+    if (g.undo.length > 300) g.undo.shift();
+  }
+
+  function sanitize(values, notes) {
+    var next = notes.slice();
+    var i, k, p, v, base;
+    for (i = 0; i < 81; i++) {
+      if (values[i]) { next[i] = 0; continue; }
+      var m = next[i];
+      if (!m) continue;
+      base = peers(i);
+      for (k = 0; k < PEER_N; k++) {
+        p = PEERS[base + k];
+        v = values[p];
+        if (v) m &= ~(1 << v);
+      }
+      next[i] = m;
+    }
+    return next;
+  }
+
+  function isWon(g) {
+    var i;
+    for (i = 0; i < 81; i++) if (g.values[i] !== g.solution[i]) return false;
+    return true;
+  }
+
+  function noteAllowed(g, i, d) {
+    var base = peers(i);
+    var k, p;
+    for (k = 0; k < PEER_N; k++) {
+      p = PEERS[base + k];
+      if (g.values[p] === d) return false;
+    }
+    return true;
+  }
+
+  function applyNumber(g, d) {
+    var i = g.selected;
+    if (i < 0 || g.givens[i]) return false;
+    if (d < 1 || d > 9) return false;
+    if (g.pencil) {
+      if (g.values[i]) return false;
+      var bit = 1 << d;
+      if (!noteAllowed(g, i, d) && !(g.notes[i] & bit)) return false;
+      pushUndo(g);
+      if (g.notes[i] & bit) g.notes[i] &= ~bit;
+      else if (noteAllowed(g, i, d)) g.notes[i] |= bit;
+      g.won = false;
+      return true;
+    }
+    if (g.values[i] === d) {
+      pushUndo(g);
+      g.values[i] = 0;
+      g.won = false;
+      return true;
+    }
+    pushUndo(g);
+    g.values[i] = d;
+    g.notes = sanitize(g.values, g.notes);
+    if (g.showErrors && d !== g.solution[i]) g.errors++;
+    g.won = isWon(g);
+    return true;
+  }
+
+  function erase(g) {
+    var i = g.selected;
+    if (i < 0 || g.givens[i]) return false;
+    if (!g.values[i] && !g.notes[i]) return false;
+    pushUndo(g);
+    g.values[i] = 0;
+    g.notes[i] = 0;
+    g.won = false;
+    return true;
+  }
+
+  function doHint(g) {
+    if (g.won) return false;
+    var empties = [];
+    var wrongs = [];
+    var i;
+    for (i = 0; i < 81; i++) {
+      if (g.givens[i]) continue;
+      if (!g.values[i]) empties.push(i);
+      else if (g.values[i] !== g.solution[i]) wrongs.push(i);
+    }
+    var pool = empties.length ? empties : wrongs;
+    if (!pool.length) return false;
+    i = pool[(Math.random() * pool.length) | 0];
+    pushUndo(g);
+    g.selected = i;
+    g.values[i] = g.solution[i];
+    g.hints++;
+    g.notes = sanitize(g.values, g.notes);
+    g.won = isWon(g);
+    return true;
+  }
+
+  function undo(g) {
+    var s = g.undo.pop();
+    if (!s) return false;
+    g.values = s.values;
+    g.notes = s.notes;
+    g.errors = s.errors;
+    g.hints = s.hints;
+    g.selected = s.selected;
+    g.won = isWon(g);
+    return true;
+  }
+
+  function remainingCounts(g) {
+    var c = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var i;
+    for (i = 0; i < 81; i++) if (g.values[i]) c[g.values[i]]++;
+    var left = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (i = 1; i <= 9; i++) left[i] = c[i] >= 9 ? 0 : 9 - c[i];
+    return left;
+  }
+
+  function validGrid(sol) {
+    var u, k, m, d;
+    if (!sol || sol.length !== 81) return false;
+    for (u = 0; u < 27; u++) {
+      m = 0;
+      var unit = UNITS[u];
+      for (k = 0; k < 9; k++) {
+        d = sol[unit[k]];
+        if (d < 1 || d > 9) return false;
+        if (m & (1 << d)) return false;
+        m |= 1 << d;
+      }
+    }
+    return true;
+  }
+
+  var api = {
+    solveLogical: solveLogical,
+    generate: generate,
+    rate: rate,
+    bandOf: bandOf,
+    countSolutions: countSolutions,
+    fillGrid: fillGrid,
+    emptyGame: emptyGame,
+    applyNumber: applyNumber,
+    erase: erase,
+    doHint: doHint,
+    undo: undo,
+    remainingCounts: remainingCounts,
+    validGrid: validGrid,
+    clueCount: clueCount,
+    BAND_MAX: BAND_MAX,
+    BAND_MIN: BAND_MIN,
+    lockedCandidates: lockedCandidates,
+    nakedSubset: nakedSubset,
+    hiddenSubset: hiddenSubset,
+    fish: fish,
+    xyWing: xyWing,
+    xyChain: xyChain,
+    initState: initState,
+    makeTracker: makeTracker
+  };
+
+  root.SudokuEngine = api;
+
+  if (typeof WorkerGlobalScope !== "undefined" && root instanceof WorkerGlobalScope) {
+    root.onmessage = function (e) {
+      var data = e.data || {};
+      if (data.type === "generate") {
+        var deadline = Date.now() + (data.budget || 9000);
+        var result = null;
+        try {
+          result = generate(data.level, deadline);
+        } catch (err) {
+          root.postMessage({ ok: false, error: String(err && err.message || err) });
+          return;
+        }
+        if (!result) root.postMessage({ ok: false });
+        else root.postMessage({ ok: true, puzzle: result.puzzle, solution: result.solution, level: result.level, maxTech: result.maxTech, clues: result.clues });
+      }
+    };
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var E = globalThis.SudokuEngine;
+  var FALLBACKS = {"facil":{"puzzle":[0,0,0,0,0,0,9,6,7,0,0,8,0,0,0,0,0,0,0,0,4,0,0,9,1,0,3,0,8,3,7,0,5,0,0,0,4,0,0,0,9,6,0,0,0,0,7,0,0,0,0,0,0,6,0,0,0,6,0,0,0,2,8,0,0,0,0,0,3,4,0,0,3,0,0,4,0,0,0,7,0],"solution":[2,3,5,1,4,8,9,6,7,1,9,8,3,6,7,5,4,2,7,6,4,5,2,9,1,8,3,6,8,3,7,1,5,2,9,4,4,1,2,8,9,6,7,3,5,5,7,9,2,3,4,8,1,6,9,4,7,6,5,1,3,2,8,8,2,6,9,7,3,4,5,1,3,5,1,4,8,2,6,7,9],"maxTech":1},"medio":{"puzzle":[0,4,0,0,0,0,6,0,3,0,9,0,5,0,0,0,0,0,0,0,1,0,4,0,8,0,0,0,0,6,0,0,0,5,0,0,0,2,0,0,0,0,9,0,8,0,0,0,7,3,0,0,2,0,4,5,0,0,2,1,0,0,0,0,0,0,0,0,0,1,0,0,2,0,3,0,6,0,0,0,0],"solution":[7,4,2,1,9,8,6,5,3,6,9,8,5,7,3,2,1,4,5,3,1,2,4,6,8,9,7,9,7,6,4,8,2,5,3,1,3,2,4,6,1,5,9,7,8,1,8,5,7,3,9,4,2,6,4,5,7,8,2,1,3,6,9,8,6,9,3,5,7,1,4,2,2,1,3,9,6,4,7,8,5],"maxTech":4},"dificil":{"puzzle":[0,1,0,0,0,0,0,0,6,0,0,0,8,0,0,0,0,0,0,0,5,0,2,3,7,0,0,0,0,2,7,0,0,4,0,0,0,0,9,1,5,0,6,0,0,0,0,0,0,0,8,0,9,0,0,0,0,0,0,7,0,0,0,0,7,0,5,0,6,0,3,4,3,0,0,0,0,4,1,0,9],"solution":[7,1,8,9,4,5,3,2,6,6,2,3,8,7,1,9,4,5,9,4,5,6,2,3,7,1,8,1,8,2,7,6,9,4,5,3,4,3,9,1,5,2,6,8,7,5,6,7,4,3,8,2,9,1,8,9,4,3,1,7,5,6,2,2,7,1,5,9,6,8,3,4,3,5,6,2,8,4,1,7,9],"maxTech":5},"expert":{"puzzle":[7,0,0,0,0,5,0,0,0,0,6,0,8,7,0,0,5,0,4,1,0,0,0,6,0,0,3,0,0,0,5,0,0,0,0,0,0,0,8,0,0,0,3,4,0,0,0,0,0,8,0,7,0,9,0,0,9,0,2,8,1,0,7,0,7,0,9,0,0,0,0,0,8,0,0,0,4,0,0,0,0],"solution":[7,8,2,4,3,5,9,6,1,9,6,3,8,7,1,2,5,4,4,1,5,2,9,6,8,7,3,3,9,7,5,1,4,6,2,8,1,2,8,7,6,9,3,4,5,6,5,4,3,8,2,7,1,9,5,4,9,6,2,8,1,3,7,2,7,1,9,5,3,4,8,6,8,3,6,1,4,7,5,9,2],"maxTech":9},"mestre":{"puzzle":[7,0,0,0,0,0,0,8,0,5,3,0,0,7,8,2,4,0,0,4,0,0,5,9,0,3,0,0,5,0,0,3,0,0,0,6,0,0,6,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,3,0,0,0,0,0,7,4,9,0],"solution":[7,6,9,3,4,2,1,8,5,5,3,1,6,7,8,2,4,9,2,4,8,1,5,9,6,3,7,4,5,7,8,3,1,9,2,6,3,8,6,2,9,5,7,1,4,9,1,2,7,6,4,3,5,8,8,7,4,9,1,3,5,6,2,1,9,5,4,2,6,8,7,3,6,2,3,5,8,7,4,9,1],"maxTech":10}};
+  var LEVELS = [
+    { id: "facil", name: "Fácil", blurb: "Só candidato único" },
+    { id: "medio", name: "Médio", blurb: "Pares e bloqueios" },
+    { id: "dificil", name: "Difícil", blurb: "Trincas ou X-Wing" },
+    { id: "expert", name: "Expert", blurb: "XY-Wing ou Swordfish" },
+    { id: "mestre", name: "Mestre", blurb: "Cadeias e além" }
+  ];
+  var KEY = "sudoku-partida-v1";
+  var BEST = "sudoku-recordes-v1";
+  var PREFS = "sudoku-prefs-v1";
+
+  var prefs = loadPrefs();
+  var bests = loadBests();
+  var screen = "home";
+  var game = null;
+  var paused = false;
+  var elapsed = 0;
+  var runningSince = 0;
+  var timerId = 0;
+  var saveId = 0;
+  var worker = null;
+  var workerUrl = "";
+  var genTimer = 0;
+  var settled = false;
+  var flash = -1;
+  var dialog = null;
+  var victory = null;
+  var app = document.getElementById("app");
+
+  function loadPrefs() {
+    try {
+      var p = JSON.parse(localStorage.getItem(PREFS) || "{}");
+      return {
+        theme: p.theme === "light" || p.theme === "dark" ? p.theme : "auto",
+        showErrors: p.showErrors !== false
+      };
+    } catch (e) {
+      return { theme: "auto", showErrors: true };
+    }
+  }
+  function loadBests() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BEST) || "{}");
+      return b && typeof b === "object" ? b : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function savePrefs() {
+    localStorage.setItem(PREFS, JSON.stringify(prefs));
+  }
+  function levelMeta(id) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
+    return { id: id, name: "Sudoku", blurb: "" };
+  }
+  function themeName() {
+    if (prefs.theme === "dark") return "dark";
+    if (prefs.theme === "light") return "light";
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", themeName());
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", themeName() === "dark" ? "#121614" : "#efeae1");
+  }
+  function fmt(ms) {
+    ms = Math.max(0, ms | 0);
+    var s = Math.floor(ms / 1000);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var ss = s % 60;
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    if (h) return h + ":" + p(m) + ":" + p(ss);
+    return p(m) + ":" + p(ss);
+  }
+  function nowElapsed() {
+    if (!runningSince) return elapsed;
+    return elapsed + (Date.now() - runningSince);
+  }
+  function freezeClock() {
+    elapsed = nowElapsed();
+    runningSince = 0;
+  }
+  function startClock() {
+    if (runningSince || paused || !game || game.won) return;
+    runningSince = Date.now();
+    tick();
+  }
+  function tick() {
+    clearInterval(timerId);
+    timerId = setInterval(function () {
+      var el = document.getElementById("clock");
+      if (el) el.textContent = fmt(nowElapsed());
+    }, 250);
+  }
+  function stopTick() { clearInterval(timerId); timerId = 0; }
+
+  function readSave() {
+    try {
+      var data = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!data || data.v !== 1) return null;
+      if (!data.puzzle || !data.solution || data.puzzle.length !== 81) return null;
+      var puzzle = data.puzzle.map(function (n) { return n | 0; });
+      var solution = data.solution.map(function (n) { return n | 0; });
+      if (!E.validGrid(solution)) return null;
+      for (var i = 0; i < 81; i++) if (puzzle[i] && puzzle[i] !== solution[i]) return null;
+      if (!levelMeta(data.level).blurb && data.level !== "facil") {
+        var known = false;
+        for (var j = 0; j < LEVELS.length; j++) if (LEVELS[j].id === data.level) known = true;
+        if (!known) return null;
+      }
+      var g = E.emptyGame(puzzle, solution, data.level);
+      g.values = (data.values || puzzle).map(function (n) { return n | 0; });
+      g.notes = (data.notes || []).map(function (n) { return n | 0; });
+      while (g.notes.length < 81) g.notes.push(0);
+      g.errors = data.errors | 0;
+      g.hints = data.hints | 0;
+      g.undo = Array.isArray(data.undo) ? data.undo.slice(-300) : [];
+      g.selected = (data.selected | 0) >= 0 && (data.selected | 0) < 81 ? data.selected | 0 : -1;
+      g.pencil = !!data.pencil;
+      g.showErrors = prefs.showErrors;
+      for (var k = 0; k < 81; k++) if (g.givens[k]) g.values[k] = puzzle[k];
+      g.won = false;
+      return { game: g, elapsed: data.elapsed | 0, paused: !!data.paused };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function persist() {
+    if (!game || game.won || screen === "home" || screen === "generating") {
+      return;
+    }
+    var payload = {
+      v: 1,
+      level: game.level,
+      puzzle: game.puzzle,
+      solution: game.solution,
+      values: game.values,
+      notes: game.notes,
+      errors: game.errors,
+      hints: game.hints,
+      undo: game.undo,
+      selected: game.selected,
+      pencil: game.pencil,
+      elapsed: nowElapsed(),
+      paused: paused
+    };
+    try { localStorage.setItem(KEY, JSON.stringify(payload)); } catch (e) {}
+  }
+
+  function icon(name) {
+    var p = {
+      back: '<path d="M15 5L8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      pause: '<path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+      play: '<path d="M8 5.5v13l11-6.5L8 5.5z" fill="currentColor"/>',
+      undo: '<path d="M8 8H4.5V4.5M5 12a7 7 0 1 0 2-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+      erase: '<path d="M4 15.5 12 7.5l5 5-8 8H4v-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+      pencil: '<path d="M13.5 6.5 17.5 10.5 8 20H4v-4L13.5 6.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+      hint: '<path d="M12 4a5.5 5.5 0 0 0-3 10.1V16h6v-1.9A5.5 5.5 0 0 0 12 4zM9.5 18.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
+    };
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (p[name] || "") + "</svg>";
+  }
+
+  function cellClass(i) {
+    var r = (i / 9) | 0;
+    var c = i % 9;
+    var cls = ["cell"];
+    var right = c % 3 === 2;
+    var bottom = r % 3 === 2;
+    if (c !== 8) cls.push(right ? "b-r" : "thin-r");
+    if (r !== 8) cls.push(bottom ? "b-b" : "thin-b");
+    if (game.givens[i]) cls.push("given");
+    else if (game.values[i]) cls.push("entered");
+    if (game.values[i]) cls.push("has-val");
+    if (game.selected === i) cls.push("selected");
+    else if (game.selected >= 0) {
+      var sr = (game.selected / 9) | 0;
+      var sc = game.selected % 9;
+      var sameBox = ((sr / 3) | 0) === ((r / 3) | 0) && ((sc / 3) | 0) === ((c / 3) | 0);
+      if (sr === r || sc === c || sameBox) cls.push("related");
+      var sv = game.values[game.selected];
+      if (sv && game.values[i] === sv) cls.push("same");
+    }
+    if (prefs.showErrors && game.values[i] && game.values[i] !== game.solution[i]) cls.push("wrong");
+    if (flash === i) cls.push("flash");
+    return cls.join(" ");
+  }
+
+  function notesHtml(mask) {
+    var h = "";
+    for (var d = 1; d <= 9; d++) h += "<i>" + (mask & (1 << d) ? String(d) : "") + "</i>";
+    return h;
+  }
+
+  function ariaCell(i) {
+    var r = ((i / 9) | 0) + 1;
+    var c = (i % 9) + 1;
+    var v = game.values[i];
+    var label = "Linha " + r + ", coluna " + c;
+    if (game.givens[i]) label += ", fixo " + v;
+    else if (v) label += ", " + v;
+    else label += ", vazia";
+    return label;
+  }
+
+  function renderHome() {
+    var save = readSave();
+    var cont = "";
+    if (save) {
+      var meta = levelMeta(save.game.level);
+      cont = '<button class="continue" data-act="continue"><span><strong>Continuar</strong><small>' +
+        meta.name + " · partida salva</small></span><em>" + fmt(save.elapsed) + "</em></button>";
+    }
+    var levels = "";
+    for (var i = 0; i < LEVELS.length; i++) {
+      var L = LEVELS[i];
+      var best = bests[L.id];
+      levels += '<button class="level" data-act="level" data-level="' + L.id + '"><span><strong>' +
+        L.name + "</strong><small>" + L.blurb + "</small></span><em>" +
+        (best != null ? fmt(best) : "—") + "</em></button>";
+    }
+    var themeLabel = themeName() === "dark" ? "Tema claro" : "Tema escuro";
+    var errOn = prefs.showErrors;
+    return '<main class="home">' +
+      '<div class="brand"><div class="mark" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></div>' +
+      "<div><p class=\"eyebrow\">Clássico 9×9</p><h1>Sudoku</h1><p class=\"lede\">Uma solução. O nível segue a técnica, não a quantidade de números.</p></div></div>" +
+      cont +
+      '<div class="levels">' + levels + "</div>" +
+      '<div class="prefs"><button class="chip" data-act="theme">' + themeLabel + "</button>" +
+      '<button class="chip" data-act="pref-errors" aria-pressed="' + (errOn ? "true" : "false") + '">Marcar erros: ' + (errOn ? "sim" : "não") + "</button></div>" +
+      '<p class="help">Toque na casa e depois no número. No teclado: setas, 1–9, N lápis, Backspace apaga, Ctrl+Z desfaz.</p>' +
+      '<button class="linkish" data-act="download">Baixar arquivo para jogar offline</button>' +
+      "</main>";
+  }
+
+  function renderGenerating() {
+    var meta = levelMeta(window.__genLevel || "facil");
+    return '<section class="generating"><div class="gen-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      "<h2>Gerando…</h2><p>Nível " + meta.name + ". Um instante.</p>" +
+      '<button class="secondary" data-act="cancel-gen" style="max-width:220px">Cancelar</button></section>';
+  }
+
+  function renderPlay() {
+    var meta = levelMeta(game.level);
+    var left = E.remainingCounts(game);
+    var cells = "";
+    for (var i = 0; i < 81; i++) {
+      var v = game.values[i];
+      cells += '<button class="' + cellClass(i) + '" data-act="cell" data-i="' + i + '" role="gridcell" aria-label="' +
+        ariaCell(i) + '"><span class="val">' + (v ? String(v) : "") + '</span><span class="notes">' +
+        notesHtml(game.notes[i] || 0) + "</span></button>";
+    }
+    var selVal = game.selected >= 0 ? game.values[game.selected] : 0;
+    var keys = "";
+    for (var d = 1; d <= 9; d++) {
+      var dis = left[d] === 0 ? " disabled" : "";
+      var active = selVal === d ? " active" : "";
+      keys += '<button class="key' + active + '" data-act="num" data-n="' + d + '"' + dis + ' aria-label="Número ' + d +
+        ", faltam " + left[d] + '"><b>' + d + "</b><small>" + left[d] + "</small></button>";
+    }
+    var canUndo = game.undo.length > 0 && !game.won;
+    var canErase = game.selected >= 0 && !game.givens[game.selected] && !game.won &&
+      (game.values[game.selected] || game.notes[game.selected]);
+    var pauseLabel = paused ? "Continuar" : "Pausar";
+    var pauseIcon = paused ? icon("play") : icon("pause");
+    var overlay = "";
+    if (dialog === "leave") {
+      overlay = '<div class="overlay"><div class="card" role="dialog" aria-modal="true"><p class="eyebrow">Partida</p><h2>Sair agora?</h2><p>A partida fica salva neste aparelho. O tempo para enquanto você está no menu.</p><div class="stack"><button class="primary" data-act="stay">Continuar jogando</button><button class="secondary" data-act="leave">Sair para o menu</button></div></div></div>';
+    }
+    if (victory) {
+      overlay = '<div class="overlay"><div class="card" role="dialog" aria-modal="true"><p class="eyebrow">' + meta.name + '</p><h2>Sudoku resolvido</h2>' +
+        (victory.record ? '<p class="record">Novo recorde neste nível.</p>' : "<p>Grade completa, sem furos.</p>") +
+        '<dl class="stats-row"><div><dt>Tempo</dt><dd>' + fmt(victory.time) + "</dd></div><div><dt>Erros</dt><dd>" +
+        victory.errors + "</dd></div><div><dt>Dicas</dt><dd>" + victory.hints + "</dd></div></dl>" +
+        '<div class="stack"><button class="primary" data-act="again">Jogar de novo</button><button class="secondary" data-act="leave">Escolher nível</button></div></div></div>';
+    }
+    return '<section class="play' + (paused ? " is-paused" : "") + '">' +
+      '<header class="top"><button class="icon-btn" data-act="ask-leave" aria-label="Menu">' + icon("back") + "</button>" +
+      '<div class="top-mid"><span class="lvl-name">' + meta.name + '</span><span class="clock" id="clock">' + fmt(nowElapsed()) + "</span></div>" +
+      '<button class="icon-btn" data-act="pause" aria-label="' + pauseLabel + '">' + pauseIcon + "</button></header>" +
+      '<div class="meta"><span>Erros <b>' + game.errors + "</b></span><span>Dicas <b>" + game.hints + "</b></span>" +
+      '<button class="meta-btn" data-act="toggle-errors" aria-pressed="' + (prefs.showErrors ? "true" : "false") + '">' +
+      (prefs.showErrors ? "Erros visíveis" : "Erros ocultos") + "</button></div>" +
+      '<div class="board-wrap"><div class="board" role="grid" aria-label="Tabuleiro">' + cells + "</div>" +
+      '<div class="pause-card"><div><h2>Pausado</h2><p>O tabuleiro fica escondido enquanto o tempo para.</p></div></div></div>' +
+      '<div class="dock"><div class="actions">' +
+      '<button class="tool" data-act="undo"' + (canUndo ? "" : " disabled") + ">" + icon("undo") + "Desfazer</button>" +
+      '<button class="tool" data-act="erase"' + (canErase ? "" : " disabled") + ">" + icon("erase") + "Apagar</button>" +
+      '<button class="tool" data-act="pencil" aria-pressed="' + (game.pencil ? "true" : "false") + '">' + icon("pencil") + "Lápis</button>" +
+      '<button class="tool" data-act="hint"' + (game.won ? " disabled" : "") + ">" + icon("hint") + "Dica</button>" +
+      "</div><div class=\"pad\">" + keys + "</div></div>" + overlay + "</section>";
+  }
+
+  function render() {
+    applyTheme();
+    var html = "";
+    if (screen === "home") html = renderHome();
+    else if (screen === "generating") html = renderGenerating();
+    else html = renderPlay();
+    app.innerHTML = '<div class="shell">' + html + "</div>";
+    flash = -1;
+  }
+
+  function afterMove() {
+    if (game.won) {
+      freezeClock();
+      stopTick();
+      paused = false;
+      var t = elapsed;
+      var record = false;
+      if (bests[game.level] == null || t < bests[game.level]) {
+        bests[game.level] = t;
+        record = true;
+        try { localStorage.setItem(BEST, JSON.stringify(bests)); } catch (e) {}
+      }
+      try { localStorage.removeItem(KEY); } catch (e2) {}
+      victory = { record: record, time: t, errors: game.errors, hints: game.hints };
+      dialog = null;
+      render();
+      return;
+    }
+    victory = null;
+    persist();
+    render();
+  }
+
+  function begin(pack) {
+    var puzzle = pack.puzzle.map(function (n) { return n | 0; });
+    var solution = pack.solution.map(function (n) { return n | 0; });
+    game = E.emptyGame(puzzle, solution, pack.level);
+    game.showErrors = prefs.showErrors;
+    elapsed = 0;
+    runningSince = 0;
+    paused = false;
+    victory = null;
+    dialog = null;
+    screen = "play";
+    startClock();
+    persist();
+    render();
+  }
+
+  function killGen() {
+    settled = true;
+    clearTimeout(genTimer);
+    if (worker) {
+      worker.terminate();
+      worker = null;
+    }
+    if (workerUrl) {
+      URL.revokeObjectURL(workerUrl);
+      workerUrl = "";
+    }
+  }
+
+  function usePack(level, pack, reserve) {
+    pack = {
+      puzzle: pack.puzzle.slice(),
+      solution: pack.solution.slice(),
+      level: level
+    };
+    if (reserve) pack.reserve = true;
+    begin(pack);
+  }
+
+  function startLevel(level) {
+    killGen();
+    settled = false;
+    window.__genLevel = level;
+    screen = "generating";
+    game = null;
+    victory = null;
+    dialog = null;
+    render();
+    var srcEl = document.getElementById("engine-js");
+    var src = srcEl ? srcEl.textContent : "";
+    var finished = false;
+    function finish(pack, reserve) {
+      if (finished || settled) return;
+      finished = true;
+      killGen();
+      if (!pack) pack = FALLBACKS[level];
+      usePack(level, pack, !!reserve || !pack);
+    }
+    try {
+      workerUrl = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+      worker = new Worker(workerUrl);
+    } catch (e) {
+      usePack(level, FALLBACKS[level], true);
+      return;
+    }
+    worker.onmessage = function (ev) {
+      clearTimeout(genTimer);
+      var data = ev.data || {};
+      if (!data.ok || !data.puzzle || !data.solution) {
+        finish(FALLBACKS[level], true);
+        return;
+      }
+      try {
+        var ok = E.validGrid(data.solution);
+        var i;
+        for (i = 0; ok && i < 81; i++) {
+          if ((data.puzzle[i] | 0) && (data.puzzle[i] | 0) !== (data.solution[i] | 0)) ok = false;
+        }
+        if (!ok || E.countSolutions(data.puzzle, 2) !== 1) finish(FALLBACKS[level], true);
+        else finish(data, false);
+      } catch (err) {
+        finish(FALLBACKS[level], true);
+      }
+    };
+    worker.onerror = function () { finish(FALLBACKS[level], true); };
+    genTimer = setTimeout(function () { finish(FALLBACKS[level], true); }, 10000);
+    try {
+      worker.postMessage({ type: "generate", level: level, budget: 9000 });
+    } catch (err) {
+      finish(FALLBACKS[level], true);
+    }
+  }
+
+  function resumeSaved() {
+    var save = readSave();
+    if (!save) { screen = "home"; render(); return; }
+    game = save.game;
+    game.showErrors = prefs.showErrors;
+    elapsed = save.elapsed;
+    runningSince = 0;
+    paused = !!save.paused;
+    victory = null;
+    dialog = null;
+    screen = "play";
+    if (!paused) startClock();
+    else stopTick();
+    render();
+  }
+
+  function goHome() {
+    freezeClock();
+    if (game && !game.won) persist();
+    paused = false;
+    stopTick();
+    screen = "home";
+    dialog = null;
+    victory = null;
+    render();
+  }
+
+  function downloadFile() {
+    var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Sudoku.html";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+  }
+
+  function onNumber(d) {
+    if (!game || paused || game.won || screen !== "play") return;
+    if (game.selected < 0 || game.givens[game.selected]) return;
+    var beforeErr = game.errors;
+    if (!E.applyNumber(game, d)) return;
+    if (!game.pencil && game.errors > beforeErr) flash = game.selected;
+    afterMove();
+  }
+
+  function moveSel(dr, dc) {
+    if (!game || paused || game.won) return;
+    var i = game.selected < 0 ? 40 : game.selected;
+    var r = (i / 9) | 0;
+    var c = i % 9;
+    r = Math.max(0, Math.min(8, r + dr));
+    c = Math.max(0, Math.min(8, c + dc));
+    game.selected = r * 9 + c;
+    render();
+  }
+
+  app.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    if (!t || t.disabled) return;
+    var act = t.getAttribute("data-act");
+    if (act === "level") startLevel(t.getAttribute("data-level"));
+    else if (act === "continue") resumeSaved();
+    else if (act === "theme") {
+      prefs.theme = themeName() === "dark" ? "light" : "dark";
+      savePrefs();
+      render();
+    } else if (act === "pref-errors") {
+      prefs.showErrors = !prefs.showErrors;
+      savePrefs();
+      if (game) game.showErrors = prefs.showErrors;
+      render();
+    } else if (act === "download") downloadFile();
+    else if (act === "cancel-gen") {
+      killGen();
+      screen = "home";
+      render();
+    } else if (act === "cell") {
+      if (!game || paused || game.won) return;
+      game.selected = t.getAttribute("data-i") | 0;
+      persist();
+      render();
+    } else if (act === "num") onNumber(t.getAttribute("data-n") | 0);
+    else if (act === "undo") {
+      if (!game || paused || game.won) return;
+      if (E.undo(game)) afterMove();
+    } else if (act === "erase") {
+      if (!game || paused || game.won) return;
+      if (E.erase(game)) afterMove();
+    } else if (act === "pencil") {
+      if (!game || paused || game.won) return;
+      game.pencil = !game.pencil;
+      render();
+    } else if (act === "hint") {
+      if (!game || paused || game.won) return;
+      if (E.doHint(game)) afterMove();
+    } else if (act === "pause") {
+      if (!game || game.won) return;
+      if (paused) {
+        paused = false;
+        startClock();
+        persist();
+      } else {
+        freezeClock();
+        paused = true;
+        stopTick();
+        persist();
+      }
+      render();
+    } else if (act === "toggle-errors") {
+      prefs.showErrors = !prefs.showErrors;
+      savePrefs();
+      if (game) game.showErrors = prefs.showErrors;
+      render();
+    } else if (act === "ask-leave") {
+      if (!game || game.won) { goHome(); return; }
+      freezeClock();
+      stopTick();
+      dialog = "leave";
+      render();
+    } else if (act === "stay") {
+      dialog = null;
+      if (!paused) startClock();
+      render();
+    } else if (act === "leave") goHome();
+    else if (act === "again") {
+      var level = game ? game.level : "facil";
+      startLevel(level);
+    }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (screen === "generating") {
+      if (e.key === "Escape") {
+        killGen();
+        screen = "home";
+        render();
+      }
+      return;
+    }
+    if (screen !== "play" || !game) return;
+    if (dialog === "leave") {
+      if (e.key === "Escape") { dialog = null; render(); }
+      return;
+    }
+    if (victory) return;
+    var key = e.key;
+    if (key === "p" || key === "P" || key === "Escape") {
+      e.preventDefault();
+      var btn = document.querySelector('[data-act="pause"]');
+      if (btn) btn.click();
+      return;
+    }
+    if (paused) return;
+    if (key >= "1" && key <= "9") { e.preventDefault(); onNumber(key | 0); return; }
+    if (key === "Backspace" || key === "Delete" || key === "0") {
+      e.preventDefault();
+      if (E.erase(game)) afterMove();
+      return;
+    }
+    if (key === "n" || key === "N") {
+      e.preventDefault();
+      game.pencil = !game.pencil;
+      render();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (key === "z" || key === "Z")) {
+      e.preventDefault();
+      if (!game.won && E.undo(game)) afterMove();
+      return;
+    }
+    if (key === "ArrowLeft") { e.preventDefault(); moveSel(0, -1); }
+    else if (key === "ArrowRight") { e.preventDefault(); moveSel(0, 1); }
+    else if (key === "ArrowUp") { e.preventDefault(); moveSel(-1, 0); }
+    else if (key === "ArrowDown") { e.preventDefault(); moveSel(1, 0); }
+    else if (key === "h" || key === "H") {
+      if (E.doHint(game)) afterMove();
+    }
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && screen === "play" && game && !game.won && !paused) {
+      freezeClock();
+      paused = true;
+      stopTick();
+      persist();
+      render();
+    }
+  });
+
+  window.addEventListener("pagehide", function () {
+    if (game && !game.won && screen === "play") {
+      freezeClock();
+      persist();
+    }
+  });
+
+  saveId = setInterval(function () {
+    if (screen === "play" && game && !game.won) persist();
+  }, 4000);
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", function () { if (prefs.theme === "auto") applyTheme(); });
+  }
+
+  applyTheme();
+  render();
+})();
+
+</script>
+</body>
+</html>
