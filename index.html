@@ -1692,6 +1692,7 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
   var prefs = loadPrefs();
   var bests = loadBests();
   var history = loadHistory();
+  resetOldExtreme();
   var screen = "home";
   var game = null;
   var paused = false;
@@ -1738,6 +1739,23 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
     } catch (e) {
       return [];
     }
+  }
+  // Roda uma vez: em 30/12/2026 o Extremo ficou mais difícil (18 a 20 números).
+  // O recorde dele passa a contar só partidas dessa versão; o histórico não muda.
+  function resetOldExtreme() {
+    var DONE = "sudoku-recorde-extremo-v2";
+    var SINCE = 1798603516000;
+    try {
+      if (localStorage.getItem(DONE)) return;
+      var best = null;
+      history.forEach(function (x) {
+        if (x.l === "extremo" && !x.h && x.d >= SINCE && (best == null || x.t < best)) best = x.t;
+      });
+      if (best == null) delete bests.extremo;
+      else bests.extremo = best;
+      localStorage.setItem(BEST, JSON.stringify(bests));
+      localStorage.setItem(DONE, "1");
+    } catch (e) {}
   }
   function addHistory(entry) {
     history = loadHistory();
