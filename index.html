@@ -172,7 +172,7 @@ h1 {
   background: var(--lv); color: var(--on-lv);
   font-family: var(--serif); font-size: 1.35rem; font-weight: 600;
 }
-.level:hover, .level:focus-visible { border-color: var(--lv); }
+button.level:hover, button.level:focus-visible { border-color: var(--lv); }
 .level strong { display: block; font-size: 1.08rem; letter-spacing: -0.02em; }
 .level small { display: block; color: var(--muted); margin-top: 2px; font-size: 0.82rem; }
 .level em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -196,6 +196,35 @@ h1 {
   color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
   font-size: 0.92rem; align-self: flex-start;
 }
+
+.stats-link {
+  min-height: 48px; padding: 0 16px; border-radius: 14px;
+  border: 1px solid var(--thin); background: var(--bg-2); color: var(--ink);
+  display: flex; align-items: center; justify-content: space-between; font-size: 1rem; font-weight: 600;
+}
+.stats-link em { font-style: normal; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+.stats {
+  flex: 1; min-height: 0; overflow: auto;
+  display: flex; flex-direction: column; gap: 14px;
+  padding: max(8px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+}
+.stats > * { flex: none; }
+.stats h2 { font-family: var(--serif); font-size: 1.35rem; margin: 6px 0 0; letter-spacing: -0.02em; }
+.stats h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; letter-spacing: -0.02em; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.tiles div { background: var(--bg-2); border: 1px solid var(--thin); border-radius: 14px; padding: 12px 14px; }
+.tiles dt { color: var(--muted); font-size: 0.82rem; }
+.tiles dd { margin: 2px 0 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stats .level { min-height: 58px; }
+.stats .level em { text-align: right; color: var(--ink); }
+.stats .level em small { color: var(--muted); }
+.recent { list-style: none; margin: 0; padding: 0; border-radius: 14px; border: 1px solid var(--thin); background: var(--bg-2); }
+.recent li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--thin); }
+.recent li:first-child { border-top: 0; }
+.recent span { flex: 1; }
+.recent strong { color: var(--lv); }
+.recent small { display: block; color: var(--muted); margin-top: 2px; }
+.recent em { font-style: normal; font-variant-numeric: tabular-nums; }
 
 .generating {
   align-items: center; justify-content: center; gap: 18px;
@@ -1545,9 +1574,12 @@ h1 {
   var KEY = "sudoku-partida-v1";
   var BEST = "sudoku-recordes-v1";
   var PREFS = "sudoku-prefs-v1";
+  var HISTORY = "sudoku-historico-v1";
+  var HISTORY_MAX = 5000;
 
   var prefs = loadPrefs();
   var bests = loadBests();
+  var history = loadHistory();
   var screen = "home";
   var game = null;
   var paused = false;
@@ -1583,6 +1615,49 @@ h1 {
       return {};
     }
   }
+  // Cada partida concluída: l nível, t tempo em ms, e erros, h dicas, d data.
+  function loadHistory() {
+    try {
+      var list = JSON.parse(localStorage.getItem(HISTORY) || "[]");
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (x) {
+        return x && LEVELS.some(function (L) { return L.id === x.l; }) && x.t >= 0 && x.d > 0;
+      }).map(function (x) { return { l: x.l, t: +x.t, e: x.e | 0, h: x.h | 0, d: +x.d }; });
+    } catch (e) {
+      return [];
+    }
+  }
+  function addHistory(entry) {
+    history = loadHistory();
+    history.push(entry);
+    if (history.length > HISTORY_MAX) history = history.slice(-HISTORY_MAX);
+    try { localStorage.setItem(HISTORY, JSON.stringify(history)); } catch (e) {}
+  }
+  // Número do dia no calendário local, para contar dias seguidos.
+  function dayNumber(ms) {
+    var d = new Date(ms);
+    return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+  function streaks(list, now) {
+    var seen = {};
+    list.forEach(function (x) { seen[dayNumber(x.d)] = true; });
+    var days = Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+    var best = 0, run = 0, i;
+    for (i = 0; i < days.length; i++) {
+      run = i && days[i] === days[i - 1] + 1 ? run + 1 : 1;
+      if (run > best) best = run;
+    }
+    var today = dayNumber(now);
+    var last = days[days.length - 1];
+    return { current: last === today || last === today - 1 ? run : 0, best: best };
+  }
+  function fmtTotal(ms) {
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return ms > 0 ? "< 1 min" : "0 min";
+    if (m < 60) return m + " min";
+    return Math.floor(m / 60) + " h " + (m % 60) + " min";
+  }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function savePrefs() {
     try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {}
   }
@@ -1665,7 +1740,7 @@ h1 {
   }
 
   function persist() {
-    if (!game || game.won || screen === "home" || screen === "generating") {
+    if (!game || game.won || screen !== "play") {
       return;
     }
     var payload = {
@@ -1772,10 +1847,42 @@ h1 {
       "<div><p class=\"eyebrow\">Clássico 9×9</p><h1>Sudoku</h1><p class=\"lede\">Uma solução. O nível segue a técnica, não a quantidade de números.</p></div></div>" +
       cont +
       '<div class="levels">' + levels + "</div>" +
+      '<button class="stats-link" data-act="stats">Estatísticas<em>' + plural(history.length, "partida", "partidas") + "</em></button>" +
       '<div class="prefs"><div class="seg" role="group" aria-label="Tema">' + seg + "</div>" +
       '<button class="chip" data-act="pref-errors" aria-pressed="' + (errOn ? "true" : "false") + '">Marcar erros: ' + (errOn ? "sim" : "não") + "</button></div>" +
       '<p class="help">Toque na casa e depois no número. No teclado: setas, 1–9, N lápis, Backspace apaga, Ctrl+Z desfaz.</p>' +
       '<button class="linkish" data-act="download">Baixar arquivo para jogar offline</button>' +
+      "</main>";
+  }
+
+  function renderStats() {
+    var total = 0, clean = 0;
+    history.forEach(function (x) { total += x.t; if (!x.h) clean++; });
+    var st = streaks(history, Date.now());
+    var rows = "";
+    LEVELS.forEach(function (L, i) {
+      var games = history.filter(function (x) { return x.l === L.id; });
+      var sum = games.reduce(function (a, x) { return a + x.t; }, 0);
+      var best = bests[L.id];
+      rows += '<div class="level" style="--lv:var(--lv' + (i + 1) + ')"><b aria-hidden="true">' + (i + 1) + "</b><span><strong>" +
+        L.name + "</strong><small>" + plural(games.length, "concluída", "concluídas") + "</small></span><em>" +
+        (best != null ? "Recorde " + fmt(best) : "Sem recorde") + "<small>" +
+        (games.length ? "Média " + fmt(sum / games.length) : "Sem média") + "</small></em></div>";
+    });
+    var recent = history.slice(-10).reverse().map(function (x) {
+      var meta = levelMeta(x.l);
+      var d = new Date(x.d);
+      var when = ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
+      return '<li style="--lv:var(--lv' + (LEVELS.indexOf(meta) + 1) + ')"><span><strong>' + meta.name + "</strong><small>" + when + " · " +
+        plural(x.e, "erro", "erros") + " · " + plural(x.h, "dica", "dicas") + "</small></span><em>" + fmt(x.t) + "</em></li>";
+    }).join("");
+    return '<main class="stats"><header class="top"><button class="icon-btn" data-act="stats-back" aria-label="Voltar">' + icon("back") +
+      '</button><h1>Estatísticas</h1><span></span></header>' +
+      '<dl class="tiles"><div><dt>Partidas concluídas</dt><dd>' + history.length + "</dd></div><div><dt>Sem dica</dt><dd>" + clean +
+      "</dd></div><div><dt>Dias seguidos</dt><dd>" + st.current + "</dd></div><div><dt>Maior sequência</dt><dd>" + plural(st.best, "dia", "dias") +
+      "</dd></div><div style=\"grid-column:1/-1\"><dt>Tempo total jogado</dt><dd>" + fmtTotal(total) + "</dd></div></dl>" +
+      '<h2>Por nível</h2><div class="levels">' + rows + "</div>" +
+      "<h2>Últimas partidas</h2>" + (recent ? '<ul class="recent">' + recent + "</ul>" : '<p class="help">Termine uma partida e ela aparece aqui.</p>') +
       "</main>";
   }
 
@@ -1843,6 +1950,7 @@ h1 {
     applyTheme();
     var html = "";
     if (screen === "home") html = renderHome();
+    else if (screen === "stats") html = renderStats();
     else if (screen === "generating") html = renderGenerating();
     else html = renderPlay();
     app.innerHTML = '<div class="shell">' + html + "</div>";
@@ -1861,6 +1969,7 @@ h1 {
         record = true;
         try { localStorage.setItem(BEST, JSON.stringify(bests)); } catch (e) {}
       }
+      addHistory({ l: game.level, t: t, e: game.errors, h: game.hints, d: Date.now() });
       try { localStorage.removeItem(KEY); } catch (e2) {}
       victory = { record: record, time: t, errors: game.errors, hints: game.hints };
       dialog = null;
@@ -2036,6 +2145,13 @@ h1 {
       prefs.theme = themeName() === "dark" ? "light" : "dark";
       savePrefs();
       render();
+    } else if (act === "stats") {
+      history = loadHistory();
+      screen = "stats";
+      render();
+    } else if (act === "stats-back") {
+      screen = "home";
+      render();
     } else if (act === "set-theme") {
       prefs.theme = t.getAttribute("data-theme-id");
       savePrefs();
@@ -2113,6 +2229,7 @@ h1 {
       }
       return;
     }
+    if (screen === "stats" && e.key === "Escape") { screen = "home"; render(); return; }
     if (screen !== "play" || !game) return;
     if (dialog === "leave") {
       if (e.key === "Escape") { dialog = null; if (!paused) startClock(); render(); }

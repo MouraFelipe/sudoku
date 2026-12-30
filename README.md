@@ -27,4 +27,5 @@ Depois da primeira visita, o jogo abre sem internet. Com internet, ele busca soz
 - Lápis, desfazer, apagar e dica.
 - Erros em vermelho, cronômetro com pausa, tema claro, escuro ou automático.
 - Partida com dica não conta para o recorde.
+- Estatísticas: partidas concluídas, tempo médio, dias seguidos e últimas partidas.
 - A partida e o recorde de cada nível ficam salvos no aparelho.
