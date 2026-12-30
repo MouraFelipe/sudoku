@@ -34,6 +34,7 @@
   --lv3: #a86400;
   --lv4: #c4481c;
   --lv5: #a02c6c;
+  --lv6: #5a41b5;
   --on-lv: #ffffff;
   color-scheme: light;
   font-family: var(--sans);
@@ -63,6 +64,7 @@
   --lv3: #ffcb5c;
   --lv4: #ff9f73;
   --lv5: #f59ac6;
+  --lv6: #bdabff;
   --on-lv: #12302a;
   color-scheme: dark;
 }
@@ -1072,6 +1074,10 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
     if (maxTech == null) maxTech = 10;
     var state = initState(puzzle);
     if (!state) return { solved: false, dead: true, maxTech: -1, solution: null };
+    return advance(state, maxTech);
+  }
+
+  function advance(state, maxTech) {
     var tr = makeTracker();
     var guard, ti, res, progressed;
     for (guard = 0; guard < 500; guard++) {
@@ -1095,15 +1101,16 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
     return { solved: false, dead: false, stuck: true, maxTech: tr.max, solution: null };
   }
 
-  var BAND_MAX = { facil: 1, medio: 4, dificil: 7, expert: 9, mestre: 10 };
-  var BAND_MIN = { facil: 0, medio: 2, dificil: 5, expert: 8, mestre: 10 };
+  var BAND_MAX = { facil: 1, medio: 4, dificil: 7, expert: 9, mestre: 10, extremo: 11 };
+  var BAND_MIN = { facil: 0, medio: 2, dificil: 5, expert: 8, mestre: 10, extremo: 11 };
 
   function bandOf(tech) {
     if (tech <= 1) return "facil";
     if (tech <= 4) return "medio";
     if (tech <= 7) return "dificil";
     if (tech <= 9) return "expert";
-    return "mestre";
+    if (tech <= 10) return "mestre";
+    return "extremo";
   }
 
   function countSolutions(puzzle, limit) {
@@ -1261,9 +1268,45 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
         }
       }
       search();
-      return { band: "mestre", maxTech: 11, solved: false, beyond: true, dead: false, solution: one };
+      return { band: "extremo", maxTech: 11, solved: false, beyond: true, dead: false, solution: one };
     }
     return { band: null, maxTech: full.maxTech, solved: false, dead: false, solution: null, multi: n !== 1 };
+  }
+
+  // Mede o quanto um puzzle Extremo está travado. Quando a lógica para, testa
+  // cada candidato errado: se eliminar só ele já destrava o resto, conta 1.
+  // Quanto menos saídas, mais difícil. Para de contar ao passar de "limit".
+  function countExits(puzzle, solution, limit, deadline) {
+    var state = initState(puzzle);
+    var exits = 0, i, d, copy;
+    if (!state || advance(state, 10).solved) return Infinity;
+    for (i = 0; i < 81; i++) {
+      if (state.val[i]) continue;
+      for (d = 1; d <= 9; d++) {
+        if (d === solution[i] || !(state.cand[i] & (1 << d))) continue;
+        if (Date.now() > deadline) return Infinity;
+        copy = { val: state.val.slice(), cand: state.cand.slice() };
+        copy.cand[i] &= ~(1 << d);
+        if (advance(copy, 10).solved && ++exits > limit) return exits;
+      }
+    }
+    return exits;
+  }
+
+  // Extremo: sorteia vários puzzles e fica com o mais travado.
+  function generateHardest(deadline) {
+    var softEnd = Math.min(deadline, Date.now() + 5000);
+    var best = null, bestExits = Infinity, n, pack, exits;
+    for (n = 0; n < 12; n++) {
+      if (best && Date.now() > softEnd) break;
+      pack = generate("extremo", best ? softEnd : deadline);
+      if (!pack) break;
+      exits = countExits(pack.puzzle, pack.solution, bestExits, softEnd);
+      if (!best || exits < bestExits) { best = pack; bestExits = exits; }
+      if (bestExits === 0) break;
+    }
+    if (best) best.exits = bestExits;
+    return best;
   }
 
   function generate(level, deadline) {
@@ -1284,7 +1327,7 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
         if (!puzzle[pos]) continue;
         saved = puzzle[pos];
         puzzle[pos] = 0;
-        if (level === "mestre") {
+        if (level === "extremo") {
           var full = solveLogical(puzzle, 10);
           if (full.dead) { puzzle[pos] = saved; continue; }
           if (full.solved) {
@@ -1319,7 +1362,7 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
         var below = solveLogical(puzzle, minT - 1);
         if (below.solved) continue;
       }
-      if (level !== "mestre") {
+      if (level !== "extremo") {
         var capped = solveLogical(puzzle, maxT);
         if (!capped.solved) continue;
         if (bandOf(capped.maxTech < 0 ? 0 : capped.maxTech) !== level) continue;
@@ -1512,6 +1555,8 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
   var api = {
     solveLogical: solveLogical,
     generate: generate,
+    generateHardest: generateHardest,
+    countExits: countExits,
     rate: rate,
     bandOf: bandOf,
     countSolutions: countSolutions,
@@ -1545,7 +1590,7 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
         var deadline = Date.now() + (data.budget || 9000);
         var result = null;
         try {
-          result = generate(data.level, deadline);
+          result = data.level === "extremo" ? generateHardest(deadline) : generate(data.level, deadline);
         } catch (err) {
           root.postMessage({ ok: false, error: String(err && err.message || err) });
           return;
@@ -1563,13 +1608,14 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
   "use strict";
 
   var E = globalThis.SudokuEngine;
-  var FALLBACKS = {"facil":{"puzzle":[0,0,0,0,0,0,9,6,7,0,0,8,0,0,0,0,0,0,0,0,4,0,0,9,1,0,3,0,8,3,7,0,5,0,0,0,4,0,0,0,9,6,0,0,0,0,7,0,0,0,0,0,0,6,0,0,0,6,0,0,0,2,8,0,0,0,0,0,3,4,0,0,3,0,0,4,0,0,0,7,0],"solution":[2,3,5,1,4,8,9,6,7,1,9,8,3,6,7,5,4,2,7,6,4,5,2,9,1,8,3,6,8,3,7,1,5,2,9,4,4,1,2,8,9,6,7,3,5,5,7,9,2,3,4,8,1,6,9,4,7,6,5,1,3,2,8,8,2,6,9,7,3,4,5,1,3,5,1,4,8,2,6,7,9],"maxTech":1},"medio":{"puzzle":[0,4,0,0,0,0,6,0,3,0,9,0,5,0,0,0,0,0,0,0,1,0,4,0,8,0,0,0,0,6,0,0,0,5,0,0,0,2,0,0,0,0,9,0,8,0,0,0,7,3,0,0,2,0,4,5,0,0,2,1,0,0,0,0,0,0,0,0,0,1,0,0,2,0,3,0,6,0,0,0,0],"solution":[7,4,2,1,9,8,6,5,3,6,9,8,5,7,3,2,1,4,5,3,1,2,4,6,8,9,7,9,7,6,4,8,2,5,3,1,3,2,4,6,1,5,9,7,8,1,8,5,7,3,9,4,2,6,4,5,7,8,2,1,3,6,9,8,6,9,3,5,7,1,4,2,2,1,3,9,6,4,7,8,5],"maxTech":4},"dificil":{"puzzle":[0,1,0,0,0,0,0,0,6,0,0,0,8,0,0,0,0,0,0,0,5,0,2,3,7,0,0,0,0,2,7,0,0,4,0,0,0,0,9,1,5,0,6,0,0,0,0,0,0,0,8,0,9,0,0,0,0,0,0,7,0,0,0,0,7,0,5,0,6,0,3,4,3,0,0,0,0,4,1,0,9],"solution":[7,1,8,9,4,5,3,2,6,6,2,3,8,7,1,9,4,5,9,4,5,6,2,3,7,1,8,1,8,2,7,6,9,4,5,3,4,3,9,1,5,2,6,8,7,5,6,7,4,3,8,2,9,1,8,9,4,3,1,7,5,6,2,2,7,1,5,9,6,8,3,4,3,5,6,2,8,4,1,7,9],"maxTech":5},"expert":{"puzzle":[7,0,0,0,0,5,0,0,0,0,6,0,8,7,0,0,5,0,4,1,0,0,0,6,0,0,3,0,0,0,5,0,0,0,0,0,0,0,8,0,0,0,3,4,0,0,0,0,0,8,0,7,0,9,0,0,9,0,2,8,1,0,7,0,7,0,9,0,0,0,0,0,8,0,0,0,4,0,0,0,0],"solution":[7,8,2,4,3,5,9,6,1,9,6,3,8,7,1,2,5,4,4,1,5,2,9,6,8,7,3,3,9,7,5,1,4,6,2,8,1,2,8,7,6,9,3,4,5,6,5,4,3,8,2,7,1,9,5,4,9,6,2,8,1,3,7,2,7,1,9,5,3,4,8,6,8,3,6,1,4,7,5,9,2],"maxTech":9},"mestre":{"puzzle":[7,0,0,0,0,0,0,8,0,5,3,0,0,7,8,2,4,0,0,4,0,0,5,9,0,3,0,0,5,0,0,3,0,0,0,6,0,0,6,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,3,0,0,0,0,0,7,4,9,0],"solution":[7,6,9,3,4,2,1,8,5,5,3,1,6,7,8,2,4,9,2,4,8,1,5,9,6,3,7,4,5,7,8,3,1,9,2,6,3,8,6,2,9,5,7,1,4,9,1,2,7,6,4,3,5,8,8,7,4,9,1,3,5,6,2,1,9,5,4,2,6,8,7,3,6,2,3,5,8,7,4,9,1],"maxTech":10}};
+  var FALLBACKS = {"facil":{"puzzle":[0,0,0,0,0,0,9,6,7,0,0,8,0,0,0,0,0,0,0,0,4,0,0,9,1,0,3,0,8,3,7,0,5,0,0,0,4,0,0,0,9,6,0,0,0,0,7,0,0,0,0,0,0,6,0,0,0,6,0,0,0,2,8,0,0,0,0,0,3,4,0,0,3,0,0,4,0,0,0,7,0],"solution":[2,3,5,1,4,8,9,6,7,1,9,8,3,6,7,5,4,2,7,6,4,5,2,9,1,8,3,6,8,3,7,1,5,2,9,4,4,1,2,8,9,6,7,3,5,5,7,9,2,3,4,8,1,6,9,4,7,6,5,1,3,2,8,8,2,6,9,7,3,4,5,1,3,5,1,4,8,2,6,7,9],"maxTech":1},"medio":{"puzzle":[0,4,0,0,0,0,6,0,3,0,9,0,5,0,0,0,0,0,0,0,1,0,4,0,8,0,0,0,0,6,0,0,0,5,0,0,0,2,0,0,0,0,9,0,8,0,0,0,7,3,0,0,2,0,4,5,0,0,2,1,0,0,0,0,0,0,0,0,0,1,0,0,2,0,3,0,6,0,0,0,0],"solution":[7,4,2,1,9,8,6,5,3,6,9,8,5,7,3,2,1,4,5,3,1,2,4,6,8,9,7,9,7,6,4,8,2,5,3,1,3,2,4,6,1,5,9,7,8,1,8,5,7,3,9,4,2,6,4,5,7,8,2,1,3,6,9,8,6,9,3,5,7,1,4,2,2,1,3,9,6,4,7,8,5],"maxTech":4},"dificil":{"puzzle":[0,1,0,0,0,0,0,0,6,0,0,0,8,0,0,0,0,0,0,0,5,0,2,3,7,0,0,0,0,2,7,0,0,4,0,0,0,0,9,1,5,0,6,0,0,0,0,0,0,0,8,0,9,0,0,0,0,0,0,7,0,0,0,0,7,0,5,0,6,0,3,4,3,0,0,0,0,4,1,0,9],"solution":[7,1,8,9,4,5,3,2,6,6,2,3,8,7,1,9,4,5,9,4,5,6,2,3,7,1,8,1,8,2,7,6,9,4,5,3,4,3,9,1,5,2,6,8,7,5,6,7,4,3,8,2,9,1,8,9,4,3,1,7,5,6,2,2,7,1,5,9,6,8,3,4,3,5,6,2,8,4,1,7,9],"maxTech":5},"expert":{"puzzle":[7,0,0,0,0,5,0,0,0,0,6,0,8,7,0,0,5,0,4,1,0,0,0,6,0,0,3,0,0,0,5,0,0,0,0,0,0,0,8,0,0,0,3,4,0,0,0,0,0,8,0,7,0,9,0,0,9,0,2,8,1,0,7,0,7,0,9,0,0,0,0,0,8,0,0,0,4,0,0,0,0],"solution":[7,8,2,4,3,5,9,6,1,9,6,3,8,7,1,2,5,4,4,1,5,2,9,6,8,7,3,3,9,7,5,1,4,6,2,8,1,2,8,7,6,9,3,4,5,6,5,4,3,8,2,7,1,9,5,4,9,6,2,8,1,3,7,2,7,1,9,5,3,4,8,6,8,3,6,1,4,7,5,9,2],"maxTech":9},"mestre":{"puzzle":[7,0,0,0,0,0,0,8,0,5,3,0,0,7,8,2,4,0,0,4,0,0,5,9,0,3,0,0,5,0,0,3,0,0,0,6,0,0,6,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,3,0,0,0,0,0,7,4,9,0],"solution":[7,6,9,3,4,2,1,8,5,5,3,1,6,7,8,2,4,9,2,4,8,1,5,9,6,3,7,4,5,7,8,3,1,9,2,6,3,8,6,2,9,5,7,1,4,9,1,2,7,6,4,3,5,8,8,7,4,9,1,3,5,6,2,1,9,5,4,2,6,8,7,3,6,2,3,5,8,7,4,9,1],"maxTech":10},"extremo":{"puzzle":[0,1,0,0,0,0,0,0,8,0,0,4,5,0,0,1,0,7,8,0,0,0,6,0,4,0,0,0,0,0,0,2,0,0,0,0,9,8,0,0,0,3,0,0,0,0,0,7,0,0,0,0,0,5,0,0,2,0,0,0,6,4,9,0,4,0,6,1,0,0,7,0,0,0,0,0,0,0,3,0,0],"solution":[6,1,3,4,7,2,9,5,8,2,9,4,5,3,8,1,6,7,8,7,5,9,6,1,4,2,3,5,3,1,8,2,4,7,9,6,9,8,6,7,5,3,2,1,4,4,2,7,1,9,6,8,3,5,1,5,2,3,8,7,6,4,9,3,4,8,6,1,9,5,7,2,7,6,9,2,4,5,3,8,1],"maxTech":11}};
   var LEVELS = [
     { id: "facil", name: "Fácil", blurb: "Só candidato único" },
     { id: "medio", name: "Médio", blurb: "Pares e bloqueios" },
     { id: "dificil", name: "Difícil", blurb: "Trincas ou X-Wing" },
     { id: "expert", name: "Expert", blurb: "XY-Wing ou Swordfish" },
-    { id: "mestre", name: "Mestre", blurb: "Cadeias e além" }
+    { id: "mestre", name: "Mestre", blurb: "Cadeias XY" },
+    { id: "extremo", name: "Extremo", blurb: "Além das cadeias" }
   ];
   var KEY = "sudoku-partida-v1";
   var BEST = "sudoku-recordes-v1";
@@ -1889,7 +1935,7 @@ button.level:hover, button.level:focus-visible { border-color: var(--lv); }
   function renderGenerating() {
     var meta = levelMeta(window.__genLevel || "facil");
     return '<section class="generating"><div class="gen-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
-      "<h2>Gerando…</h2><p>Nível " + meta.name + ". Um instante.</p>" +
+      "<h2>Gerando…</h2><p>Nível " + meta.name + (window.__genLevel === "extremo" ? ". Escolhendo o mais travado, leva alguns segundos." : ". Um instante.") + "</p>" +
       '<button class="secondary" data-act="cancel-gen" style="max-width:220px">Cancelar</button></section>';
   }
 
