@@ -3,28 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#efeae1">
+<meta name="theme-color" content="#e3f1e8">
 <title>Sudoku</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23efeae1%22%2F%3E%3Cpath%20d%3D%22M7%207h18M7%2016h18M7%2025h18M7%207v18M16%207v18M25%207v18%22%20stroke%3D%22%231c1915%22%20stroke-width%3D%221.7%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2216%22%20width%3D%229%22%20height%3D%229%22%20fill%3D%22%231f6b54%22%2F%3E%3C%2Fsvg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23e3f1e8%22%2F%3E%3Cpath%20d%3D%22M7%207h18M7%2016h18M7%2025h18M7%207v18M16%207v18M25%207v18%22%20stroke%3D%22%232c6d58%22%20stroke-width%3D%221.7%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2216%22%20width%3D%229%22%20height%3D%229%22%20fill%3D%22%230b7f5c%22%2F%3E%3C%2Fsvg%3E">
 <style>
 :root {
-  --bg: #efeae1;
-  --bg-2: #f6f2ea;
-  --ink: #1c1915;
-  --muted: #6f675c;
-  --line: #1c1915;
-  --thin: #ddd4c6;
-  --pine: #1f6b54;
-  --pine-ink: #f4faf7;
-  --pine-soft: #e4f1eb;
-  --same: #d3ebe1;
-  --clay: #a33b24;
-  --on-clay: #fff8f5;
-  --paper: #fbf8f3;
-  --dock: #f6f2ea;
-  --shadow: 0 18px 50px rgba(48, 36, 18, 0.12);
+  --bg: #e3f1e8;
+  --bg-2: #ffffff;
+  --ink: #16352b;
+  --muted: #4c6b5f;
+  --line: #2c6d58;
+  --thin: #c9dfd3;
+  --pine: #0b7f5c;
+  --pine-ink: #ffffff;
+  --pine-soft: #d9f0e4;
+  --same: #ffdf85;
+  --clay: #c5341f;
+  --on-clay: #ffffff;
+  --paper: #ffffff;
+  --dock: #ffffff;
+  --shadow: 0 18px 50px rgba(20, 70, 52, 0.16);
   --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
   --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  --paper-2: #f0f8f3;
+  --lv1: #0b7f5c;
+  --lv2: #1576a8;
+  --lv3: #a86400;
+  --lv4: #c4481c;
+  --lv5: #a02c6c;
+  --on-lv: #ffffff;
   color-scheme: light;
   font-family: var(--sans);
   color: var(--ink);
@@ -32,21 +42,28 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #121614;
-  --bg-2: #1a211d;
-  --ink: #f3eee4;
-  --muted: #b1aa9e;
-  --line: #ebe4d6;
-  --thin: #2c3532;
-  --pine: #8fd0ae;
-  --pine-ink: #10211a;
-  --pine-soft: #1c312c;
-  --same: #234239;
-  --clay: #ff9d8e;
-  --on-clay: #2a100c;
-  --paper: #1a211d;
-  --dock: #161c19;
+  --bg: #12302a;
+  --bg-2: #1d443a;
+  --ink: #f1f8f2;
+  --muted: #abc9bc;
+  --line: #82bda4;
+  --thin: #316054;
+  --pine: #62dfa9;
+  --pine-ink: #06281c;
+  --pine-soft: #28594c;
+  --same: #79631c;
+  --clay: #ffa08c;
+  --on-clay: #3a0f07;
+  --paper: #18392f;
+  --dock: #1d443a;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  --paper-2: #1f473c;
+  --lv1: #62dfa9;
+  --lv2: #7fcdf5;
+  --lv3: #ffcb5c;
+  --lv4: #ff9f73;
+  --lv5: #f59ac6;
+  --on-lv: #12302a;
   color-scheme: dark;
 }
 
@@ -141,13 +158,21 @@ h1 {
 .continue small { display: block; opacity: 0.85; margin-top: 2px; }
 .continue em { font-style: normal; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
 
-.levels { border-top: 1px solid var(--thin); }
+.levels { display: flex; flex-direction: column; gap: 8px; }
 .level {
-  width: 100%; min-height: 62px; padding: 10px 2px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: transparent; color: var(--ink);
-  border: 0; border-bottom: 1px solid var(--thin); text-align: left;
+  width: 100%; min-height: 62px; padding: 9px 16px 9px 10px;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg-2); color: var(--ink);
+  border: 1px solid var(--thin); border-radius: 14px; text-align: left;
 }
+.level > span { flex: 1; }
+.level > b {
+  width: 42px; height: 42px; flex: none; border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--lv); color: var(--on-lv);
+  font-family: var(--serif); font-size: 1.35rem; font-weight: 600;
+}
+.level:hover, .level:focus-visible { border-color: var(--lv); }
 .level strong { display: block; font-size: 1.08rem; letter-spacing: -0.02em; }
 .level small { display: block; color: var(--muted); margin-top: 2px; font-size: 0.82rem; }
 .level em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -159,6 +184,12 @@ h1 {
   background: var(--bg-2); color: var(--ink); font-size: 0.92rem;
 }
 .chip[aria-pressed="true"] { border-color: var(--pine); color: var(--pine); }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--thin); }
+.seg button {
+  min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ink); font-size: 0.92rem;
+}
+.seg button[aria-pressed="true"] { background: var(--pine); color: var(--pine-ink); font-weight: 600; }
 .help { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .linkish {
   background: none; border: 0; padding: 0; min-height: 44px;
@@ -199,9 +230,10 @@ h1 {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-height: 0;
 }
-.top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 44px; }
+.top-right { display: flex; justify-content: flex-end; gap: 6px; }
 .top-mid { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 10px; min-width: 0; }
-.lvl-name { font-family: var(--serif); font-size: 1.25rem; letter-spacing: -0.03em; }
+.lvl-name { color: var(--lv); font-weight: 600; font-family: var(--serif); font-size: 1.25rem; letter-spacing: -0.03em; }
 .clock { font-variant-numeric: tabular-nums; font-size: 1.15rem; letter-spacing: 0.04em; }
 .icon-btn {
   width: 44px; height: 44px; border-radius: 12px;
@@ -235,6 +267,8 @@ h1 {
   grid-template-rows: repeat(9, 1fr);
   background: var(--paper);
   border: 2.5px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
   container-type: inline-size;
   user-select: none;
 }
@@ -248,6 +282,7 @@ h1 {
   min-width: 0;
   min-height: 0;
 }
+.cell.alt { background: var(--paper-2); }
 .cell.b-r { box-shadow: inset -2.5px 0 0 var(--line); }
 .cell.b-b { box-shadow: inset 0 -2.5px 0 var(--line); }
 .cell.b-r.b-b { box-shadow: inset -2.5px -2.5px 0 var(--line); }
@@ -259,7 +294,7 @@ h1 {
 .val {
   font-family: var(--serif);
   font-weight: 650;
-  font-size: 5.5cqi;
+  font-size: 6cqi;
   line-height: 1;
   position: absolute;
   inset: 0;
@@ -273,7 +308,7 @@ h1 {
 }
 .cell.has-val .notes { display: none; }
 .notes i {
-  font-style: normal; font-size: 2.15cqi; display: grid; place-items: center;
+  font-style: normal; font-size: 2.6cqi; display: grid; place-items: center;
   color: var(--muted); line-height: 1;
 }
 .cell.related { background: var(--pine-soft); }
@@ -323,6 +358,12 @@ h1 {
 }
 .tool[aria-pressed="true"] { background: var(--pine); color: var(--pine-ink); border-color: var(--pine); }
 .tool:disabled { opacity: 0.38; }
+.tool svg { color: var(--tint); }
+.tool[data-act="undo"] { --tint: var(--lv2); }
+.tool[data-act="erase"] { --tint: var(--lv4); }
+.tool[data-act="pencil"] { --tint: var(--lv5); }
+.tool[data-act="hint"] { --tint: var(--lv3); }
+.tool[aria-pressed="true"] svg { color: inherit; }
 .pad { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
 .key {
   min-height: 48px;
@@ -335,7 +376,8 @@ h1 {
 }
 .key b { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; line-height: 1; }
 .key small { font-size: 0.65rem; color: var(--muted); line-height: 1.1; }
-.key.active { border-color: var(--pine); color: var(--pine); }
+.key.active { background: var(--same); border-color: var(--same); }
+.key.active small { color: var(--ink); }
 .key:disabled { opacity: 0.32; }
 .key:disabled small { visibility: hidden; }
 
@@ -1299,8 +1341,6 @@ h1 {
     return {
       values: g.values.slice(),
       notes: g.notes.slice(),
-      errors: g.errors,
-      hints: g.hints,
       selected: g.selected
     };
   }
@@ -1367,7 +1407,7 @@ h1 {
     pushUndo(g);
     g.values[i] = d;
     g.notes = sanitize(g.values, g.notes);
-    if (g.showErrors && d !== g.solution[i]) g.errors++;
+    if (d !== g.solution[i]) g.errors++;
     g.won = isWon(g);
     return true;
   }
@@ -1410,8 +1450,6 @@ h1 {
     if (!s) return false;
     g.values = s.values;
     g.notes = s.notes;
-    g.errors = s.errors;
-    g.hints = s.hints;
     g.selected = s.selected;
     g.won = isWon(g);
     return true;
@@ -1546,7 +1584,7 @@ h1 {
     }
   }
   function savePrefs() {
-    localStorage.setItem(PREFS, JSON.stringify(prefs));
+    try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {}
   }
   function levelMeta(id) {
     for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
@@ -1560,7 +1598,7 @@ h1 {
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", themeName());
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", themeName() === "dark" ? "#121614" : "#efeae1");
+    if (meta) meta.setAttribute("content", themeName() === "dark" ? "#12302a" : "#e3f1e8");
   }
   function fmt(ms) {
     ms = Math.max(0, ms | 0);
@@ -1650,6 +1688,8 @@ h1 {
 
   function icon(name) {
     var p = {
+      sun: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+      moon: '<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" fill="currentColor"/>',
       back: '<path d="M15 5L8 12l7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
       pause: '<path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
       play: '<path d="M8 5.5v13l11-6.5L8 5.5z" fill="currentColor"/>',
@@ -1669,6 +1709,7 @@ h1 {
     var bottom = r % 3 === 2;
     if (c !== 8) cls.push(right ? "b-r" : "thin-r");
     if (r !== 8) cls.push(bottom ? "b-b" : "thin-b");
+    if ((((r / 3) | 0) + ((c / 3) | 0)) % 2) cls.push("alt");
     if (game.givens[i]) cls.push("given");
     else if (game.values[i]) cls.push("entered");
     if (game.values[i]) cls.push("has-val");
@@ -1715,18 +1756,23 @@ h1 {
     for (var i = 0; i < LEVELS.length; i++) {
       var L = LEVELS[i];
       var best = bests[L.id];
-      levels += '<button class="level" data-act="level" data-level="' + L.id + '"><span><strong>' +
+      levels += '<button class="level" data-act="level" data-level="' + L.id + '" style="--lv:var(--lv' + (i + 1) + ')"><b aria-hidden="true">' + (i + 1) + "</b><span><strong>" +
         L.name + "</strong><small>" + L.blurb + "</small></span><em>" +
         (best != null ? fmt(best) : "—") + "</em></button>";
     }
-    var themeLabel = themeName() === "dark" ? "Tema claro" : "Tema escuro";
+    var themes = [["light", "Claro"], ["dark", "Escuro"], ["auto", "Automático"]];
+    var seg = "";
+    for (var k = 0; k < themes.length; k++) {
+      seg += '<button data-act="set-theme" data-theme-id="' + themes[k][0] + '" aria-pressed="' +
+        (prefs.theme === themes[k][0] ? "true" : "false") + '">' + themes[k][1] + "</button>";
+    }
     var errOn = prefs.showErrors;
     return '<main class="home">' +
       '<div class="brand"><div class="mark" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></div>' +
       "<div><p class=\"eyebrow\">Clássico 9×9</p><h1>Sudoku</h1><p class=\"lede\">Uma solução. O nível segue a técnica, não a quantidade de números.</p></div></div>" +
       cont +
       '<div class="levels">' + levels + "</div>" +
-      '<div class="prefs"><button class="chip" data-act="theme">' + themeLabel + "</button>" +
+      '<div class="prefs"><div class="seg" role="group" aria-label="Tema">' + seg + "</div>" +
       '<button class="chip" data-act="pref-errors" aria-pressed="' + (errOn ? "true" : "false") + '">Marcar erros: ' + (errOn ? "sim" : "não") + "</button></div>" +
       '<p class="help">Toque na casa e depois no número. No teclado: setas, 1–9, N lápis, Backspace apaga, Ctrl+Z desfaz.</p>' +
       '<button class="linkish" data-act="download">Baixar arquivo para jogar offline</button>' +
@@ -1769,16 +1815,18 @@ h1 {
     }
     if (victory) {
       overlay = '<div class="overlay"><div class="card" role="dialog" aria-modal="true"><p class="eyebrow">' + meta.name + '</p><h2>Sudoku resolvido</h2>' +
-        (victory.record ? '<p class="record">Novo recorde neste nível.</p>' : "<p>Grade completa, sem furos.</p>") +
+        (victory.record ? '<p class="record">Novo recorde neste nível.</p>' : "<p>Grade completa, sem furos." + (victory.hints ? " Partida com dica não conta para o recorde." : "") + "</p>") +
         '<dl class="stats-row"><div><dt>Tempo</dt><dd>' + fmt(victory.time) + "</dd></div><div><dt>Erros</dt><dd>" +
         victory.errors + "</dd></div><div><dt>Dicas</dt><dd>" + victory.hints + "</dd></div></dl>" +
         '<div class="stack"><button class="primary" data-act="again">Jogar de novo</button><button class="secondary" data-act="leave">Escolher nível</button></div></div></div>';
     }
     return '<section class="play' + (paused ? " is-paused" : "") + '">' +
       '<header class="top"><button class="icon-btn" data-act="ask-leave" aria-label="Menu">' + icon("back") + "</button>" +
-      '<div class="top-mid"><span class="lvl-name">' + meta.name + '</span><span class="clock" id="clock">' + fmt(nowElapsed()) + "</span></div>" +
-      '<button class="icon-btn" data-act="pause" aria-label="' + pauseLabel + '">' + pauseIcon + "</button></header>" +
-      '<div class="meta"><span>Erros <b>' + game.errors + "</b></span><span>Dicas <b>" + game.hints + "</b></span>" +
+      '<div class="top-mid"><span class="lvl-name" style="--lv:var(--lv' + (LEVELS.indexOf(meta) + 1) + ')">' + meta.name + '</span><span class="clock" id="clock">' + fmt(nowElapsed()) + "</span></div>" +
+      '<div class="top-right"><button class="icon-btn" data-act="theme" aria-label="' + (themeName() === "dark" ? "Usar tema claro" : "Usar tema escuro") + '">' +
+      icon(themeName() === "dark" ? "sun" : "moon") + "</button>" +
+      '<button class="icon-btn" data-act="pause" aria-label="' + pauseLabel + '">' + pauseIcon + "</button></div></header>" +
+      '<div class="meta"><span>Erros <b>' + (prefs.showErrors ? game.errors : "—") + "</b></span><span>Dicas <b>" + game.hints + "</b></span>" +
       '<button class="meta-btn" data-act="toggle-errors" aria-pressed="' + (prefs.showErrors ? "true" : "false") + '">' +
       (prefs.showErrors ? "Erros visíveis" : "Erros ocultos") + "</button></div>" +
       '<div class="board-wrap"><div class="board" role="grid" aria-label="Tabuleiro">' + cells + "</div>" +
@@ -1808,7 +1856,7 @@ h1 {
       paused = false;
       var t = elapsed;
       var record = false;
-      if (bests[game.level] == null || t < bests[game.level]) {
+      if (game.hints === 0 && (bests[game.level] == null || t < bests[game.level])) {
         bests[game.level] = t;
         record = true;
         try { localStorage.setItem(BEST, JSON.stringify(bests)); } catch (e) {}
@@ -1963,7 +2011,7 @@ h1 {
     if (game.selected < 0 || game.givens[game.selected]) return;
     var beforeErr = game.errors;
     if (!E.applyNumber(game, d)) return;
-    if (!game.pencil && game.errors > beforeErr) flash = game.selected;
+    if (game.showErrors && !game.pencil && game.errors > beforeErr) flash = game.selected;
     afterMove();
   }
 
@@ -1986,6 +2034,10 @@ h1 {
     else if (act === "continue") resumeSaved();
     else if (act === "theme") {
       prefs.theme = themeName() === "dark" ? "light" : "dark";
+      savePrefs();
+      render();
+    } else if (act === "set-theme") {
+      prefs.theme = t.getAttribute("data-theme-id");
       savePrefs();
       render();
     } else if (act === "pref-errors") {
@@ -2063,7 +2115,7 @@ h1 {
     }
     if (screen !== "play" || !game) return;
     if (dialog === "leave") {
-      if (e.key === "Escape") { dialog = null; render(); }
+      if (e.key === "Escape") { dialog = null; if (!paused) startClock(); render(); }
       return;
     }
     if (victory) return;
@@ -2124,7 +2176,12 @@ h1 {
 
   if (window.matchMedia) {
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
-    if (mq.addEventListener) mq.addEventListener("change", function () { if (prefs.theme === "auto") applyTheme(); });
+    if (mq.addEventListener) mq.addEventListener("change", function () { if (prefs.theme === "auto") render(); });
+  }
+
+  // Instalado pelo site, o jogo abre sem internet. No arquivo baixado isso é ignorado.
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
   applyTheme();
