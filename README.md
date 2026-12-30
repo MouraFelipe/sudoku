@@ -24,7 +24,7 @@ Depois da primeira visita, o jogo abre sem internet. Com internet, ele busca soz
 
 - Puzzles novos, cada um com uma única solução.
 - Níveis pela técnica necessária: Fácil, Médio, Difícil, Expert, Mestre e Extremo.
-- Até o Mestre, tudo sai pelas técnicas do jogo. O Extremo passa delas: o gerador sorteia vários puzzles e escolhe o mais travado.
+- Até o Mestre, tudo sai pelas técnicas do jogo. O Extremo passa delas: começa com só 18 a 20 números e sempre tem uma única solução.
 - Lápis, desfazer, apagar e dica.
 - Erros em vermelho, cronômetro com pausa, tema claro, escuro ou automático.
 - Partida com dica não conta para o recorde.
